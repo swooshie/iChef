@@ -59,6 +59,12 @@ class IntakeTests(TestCase):
         self.assertIsNone(receipts.parse(example(), "other.org", date.today()))
         self.assertEqual(receipts.parse(example(True), "example.org", date.today())[0][0].amount, 2)
 
+    def test_substitution_notice(self):
+        self.assertFalse(receipts.extract("Bread\n$2.00/LB\nQty: 1", date.today()))
+        notice = example().replace(b"orders.example.org", b"orders.walmart.com")
+        notice = notice.replace(b"Receipt", b"Order update")
+        self.assertIsNone(receipts.parse(notice, "walmart.com", date.today()))
+
     def test_repeat(self):
         items, key, match = receipts.parse(example(), "example.org", date.today(), "Jamie Example")
         self.assertEqual(intake.propose(self.path, items, "store", key, match), 1)

@@ -53,6 +53,8 @@ def extract(text, day):
             previous = line
             continue
         previous = ""
+        if re.match(r"^\$[\d,.]+(?:\s*/|$)", name):
+            continue
         if 0 < len(name) <= 100 and int(count) and not re.search(
                 r"@|https?:|\b(total|subtotal|shipping|tax|order|discount|delivery)\b", name, re.I):
             items.append(Stock(name=name, kind="grocery", amount=int(count),
@@ -64,6 +66,10 @@ def parse(raw, domain, received, owner=""):
     message = BytesParser(policy=policy.default).parsebytes(raw)
     host = parseaddr(str(message.get("From", "")))[1].lower().split("@")[-1]
     if host != domain and not host.endswith("." + domain):
+        return None
+    if domain == "walmart.com" and re.search(
+        r"\border update\b|\bsubstitutions?\b", str(message.get("Subject", "")), re.I
+    ):
         return None
     for subtype in ("plain", "html"):
         part = message.get_body(preferencelist=(subtype,))
