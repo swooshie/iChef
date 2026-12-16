@@ -50,3 +50,31 @@ class VoiceTests(TestCase):
     def test_missing_model(self):
         with patch.object(api, "synthesize", side_effect=FileNotFoundError):
             self.assertEqual(self.c.post("/voice/speak",json={"text":"Hello"}).status_code,503)
+
+    def test_local_fallback(self):
+        def write(text, wav):
+            wav.setparams((1, 2, 16000, 0, "NONE", ""))
+            wav.writeframes(bytes(32))
+
+        with patch.object(api, "kokoro", side_effect=FileNotFoundError), patch.object(api, "speaker") as piper:
+            piper.return_value.synthesize_wav.side_effect = write
+            with self.assertLogs(api.__name__, level="WARNING"):
+                self.assertTrue(api.synthesize("Test").startswith(b"RIFF"))
+            piper.return_value.synthesize_wav.assert_called_once()
+
+    def test_only_top_pick_is_spoken(self):
+        text = ("Using pantry order because model ranking was unavailable.\n"
+                "Top pick - Egg toast (about 12 min) - Bread, Eggs\n"
+                "Alternative 1 - Soup (about 30 min) - Lentils")
+        with patch.object(api, "synthesize", return_value=b"RIFF") as tts:
+            self.c.post("/voice/speak", json={"text": text})
+            tts.assert_called_once_with("I'd go with Egg toast. It takes about 12 minutes. "
+                                        "The other options are below.")
+
+    def test_prep_and_single_option(self):
+        line = "Top pick - Beans (Soak beans (1 hr) + prep and cook about 20 min, total 1 hr 20 min) - Beans"
+        reply = api.spoken(line)
+        self.assertIn("Soak beans", reply)
+        self.assertIn("1 hour 20 minutes in total", reply)
+        self.assertNotIn("below", reply)
+        self.assertEqual(api.spoken("Confirm 2 eggs?"), "Confirm 2 eggs?")

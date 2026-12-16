@@ -1,6 +1,7 @@
 """Local speech processing. Only 16 kHz mono signed PCM reaches recognition."""
 from functools import lru_cache
 from io import BytesIO
+import logging
 from pathlib import Path
 from threading import Lock
 import wave
@@ -10,7 +11,8 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
-from ichef.voice.models import VOICE, WHISPER
+from ichef.voice.models import KOKORO, STYLES, VOICE, WHISPER
+from ichef.voice.replies import spoken
 
 router = APIRouter(prefix="/voice")
 web = StaticFiles(directory=Path(__file__).parent / "web", html=True)
@@ -32,6 +34,12 @@ def speaker():
     return PiperVoice.load(VOICE)
 
 
+@lru_cache(maxsize=1)
+def kokoro():
+    from kokoro_onnx import Kokoro
+    return Kokoro(str(KOKORO), str(STYLES))
+
+
 def transcribe(raw):
     import numpy as np
     samples = np.frombuffer(raw, dtype="<i2").astype(np.float32) / 32768
@@ -46,9 +54,22 @@ def transcribe(raw):
 
 
 def synthesize(text):
+    import numpy as np
     output = BytesIO()
-    with playback, wave.open(output, "wb") as wav:
-        speaker().synthesize_wav(text, wav)
+    with playback:
+        try:
+            samples, rate = kokoro().create(text, voice="af_heart", speed=1.0, lang="en-us")
+            if not samples.size or not np.isfinite(samples).all():
+                raise ValueError("Invalid speech data")
+        except Exception as exc:
+            # Native phonemizer and inference errors vary between platforms.
+            logging.getLogger(__name__).warning("Using Piper after Kokoro error: %s", type(exc).__name__)
+            with wave.open(output, "wb") as wav:
+                speaker().synthesize_wav(text, wav)
+        else:
+            with wave.open(output, "wb") as wav:
+                wav.setparams((1, 2, rate, 0, "NONE", ""))
+                wav.writeframes((np.clip(samples, -1, 1) * 32767).astype("<i2").tobytes())
     return output.getvalue()
 
 
@@ -77,7 +98,7 @@ class Speech(BaseModel):
 @router.post("/speak")
 def speak(speech: Speech):
     try:
-        audio = synthesize(speech.text)
+        audio = synthesize(spoken(speech.text))
     except (OSError, RuntimeError, ValueError, ImportError) as exc:
         raise HTTPException(503, "Piper unavailable. Check the local voice installation.") from exc
     return Response(audio, media_type="audio/wav", headers={"Cache-Control": "no-store"})
