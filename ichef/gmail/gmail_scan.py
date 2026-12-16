@@ -5,7 +5,6 @@ from datetime import datetime, timedelta
 from hashlib import sha256
 import json
 import sys
-from pathlib import Path
 from uuid import uuid4
 
 from google.auth.exceptions import GoogleAuthError
@@ -14,10 +13,10 @@ from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import InstalledAppFlow
 from requests.exceptions import RequestException
 
-import intake
-import receipts
+from ichef import intake
+from ichef.gmail import receipts
+from ichef.paths import DB
 
-DB = Path(__file__).parent / "data" / "ichef.sqlite3"
 SCOPE = ["https://www.googleapis.com/auth/gmail.readonly"]
 API = "https://gmail.googleapis.com/gmail/v1/users/me/messages"
 STORES = {"personal": ("Walmart", "walmart.com"), "school": ("Weee!", "sayweee.com")}

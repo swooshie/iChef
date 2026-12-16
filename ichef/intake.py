@@ -6,7 +6,7 @@ from uuid import uuid4
 
 from fastapi import HTTPException
 
-from kitchen import Stock, insert_stock, kitchen
+from ichef.kitchen import Stock, insert_stock, kitchen
 
 
 @contextmanager

@@ -6,7 +6,7 @@ from unittest.mock import patch
 import httpx
 from fastapi.testclient import TestClient
 
-import app
+from ichef import app
 
 
 class ChatTests(TestCase):
@@ -15,7 +15,7 @@ class ChatTests(TestCase):
         self.addCleanup(folder.cleanup)
         self.enterContext(patch.object(app, "DB", Path(folder.name) / "test.db"))
         self.client = self.enterContext(TestClient(app.app))
-        self.post = self.enterContext(patch("app.httpx.Client.post", autospec=True))
+        self.post = self.enterContext(patch("ichef.app.httpx.Client.post", autospec=True))
         self.turn = {"role": "user", "content": "I have rice."}
 
     def send(self, *messages):
