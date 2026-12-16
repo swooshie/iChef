@@ -27,7 +27,7 @@ interface and background notifications are still planned.
 
 ## Talk to iChef
 
-After installing the dependencies below, download the two voice models
+After installing the dependencies below, download the local speech models
 once and start the local server from the repository root.
 
 ```powershell
@@ -53,9 +53,11 @@ before sending a request to chat. It ignores input during processing and
 playback. Recognition can mishear speech. Audio stays in memory and is
 not recorded to disk. Confirmed actions and pending previews use SQLite.
 
-The first download is about 550 MB in the ignored data/models directory.
-Recognition uses faster-whisper small.en with CPU int8. Speech uses Piper
-Lessac medium. The optional browser smoke test requires Playwright and
+The first download is about 900 MB in the ignored data/models directory.
+Recognition uses faster-whisper small.en with CPU int8. Speech uses Kokoro
+Heart with Piper Lessac medium as an offline fallback. For planner results,
+iChef speaks the top pick and its timing. Other suggestions stay in the
+written conversation. The optional browser smoke test requires Playwright and
 Edge with the server running on port 8015. Run it with
 `./.venv/Scripts/python.exe -m tests.voice_browser` using synthetic audio.
 

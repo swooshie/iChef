@@ -8,6 +8,8 @@ from ichef.paths import ROOT
 MODELS = ROOT / "data" / "models"
 WHISPER = MODELS / "small.en"
 VOICE = MODELS / "en_US-lessac-medium.onnx"
+KOKORO = MODELS / "kokoro-v1.0.onnx"
+STYLES = MODELS / "voices-v1.0.bin"
 
 
 def fetch(url: str, dest: Path):
@@ -28,6 +30,8 @@ def fetch(url: str, dest: Path):
 
 
 if __name__ == "__main__":
+    for dest in (KOKORO, STYLES):
+        fetch("https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/" + dest.name, dest)
     for suffix in (".json", ""):
         dest = Path(str(VOICE) + suffix)
         fetch("https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/" + dest.name, dest)

@@ -5,6 +5,7 @@ pydantic>=2.8,<3
 google-auth-oauthlib>=1.2,<2
 faster-whisper==1.2.1
 piper-tts==1.9.2
+kokoro-onnx==0.5.0
 numpy>=2,<3
 requests>=2.32,<3
 av>=14,<17
