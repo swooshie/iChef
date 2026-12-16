@@ -10,7 +10,9 @@
   tutorials unless requested.
 - For each milestone, test the changes, commit and push a dedicated branch,
   then open a PR for review. Describe the purpose, changes, verification
-  and limitations. Leave merging to the owner.
+  and limitations. Automatically merge the milestone PR into main once
+  tests and GitHub checks pass and any required reviews are satisfied.
+  Verify the merge and sync local main.
 
 ## Data and confirmation
 
