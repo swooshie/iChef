@@ -23,6 +23,7 @@ class ChatTests(TestCase):
 
     def test_conversation(self):
         self.assertEqual(self.client.get("/").json()["model"], app.MODEL)
+        self.client.request("POST", "/stock", json={"name": "Basil", "kind": "spice"})
         self.post.return_value = httpx.Response(
             200, request=httpx.Request("POST", "http://localhost"),
             json={"message": {"content": '{"answer":"Try fried rice. \U0001f95a"}'}},
@@ -31,6 +32,7 @@ class ChatTests(TestCase):
                  {"role": "user", "content": "Yes"}]
         self.assertEqual(self.send(*turns).json()["content"], "Try fried rice.")
         self.assertEqual(self.post.call_args.kwargs["json"]["messages"][1:], turns)
+        self.assertIn("Basil", self.post.call_args.kwargs["json"]["messages"][0]["content"])
 
     def test_invalid_input(self):
         for turns in [[], [self.turn, self.turn], [dict(self.turn, role="system")],

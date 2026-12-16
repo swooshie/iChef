@@ -22,8 +22,8 @@ recent meals, leftovers and groceries that need using soon.
 
 ## Project status
 
-Phase 1 provides a local cooking chat API on Windows. Pantry tracking,
-Gmail, voice and the iPhone interface are planned.
+Phase 2 adds kitchen memory to the local Windows cooking API. Gmail,
+voice and the iPhone interface are planned.
 
 ## Try a conversation
 
@@ -50,11 +50,56 @@ Open [the interactive API](http://127.0.0.1:8000/docs), expand
 ```
 
 For a follow-up, append the returned assistant object and your next user
-message to the list. Send up to nine alternating messages. Only the model
-setting is stored in SQLite. The API has no login, so keep it on localhost.
+message to the list. Send up to nine alternating messages. Chat reads
+kitchen memory but does not save messages or change inventory.
+The API has no login, so keep it on localhost.
 
 Run the tests with `.\.venv\Scripts\python.exe -m unittest -v`.
 They use a temporary database and simulated Ollama responses.
+
+## Kitchen memory
+
+Use the endpoints in /docs. Records live in the ignored data/ichef.sqlite3.
+Use fictional examples only in a disposable database.
+
+- GET /kitchen shows the profile, routine, stock, warnings, recipes and meal
+  history. Use ?day=2026-12-21 to check a particular date.
+- PUT /profile replaces the full profile. Read it first to preserve existing
+  preferences. Each override replaces that weekday's plan for one date.
+
+```json
+{"preferences":"Quick meals","weekly":{"Monday":"Office"},"overrides":{"2026-12-21":"Home, gym at 6"}}
+```
+
+- POST /stock adds one batch. Use grocery, spice, packet, leftover or takeout.
+  PUT /stock/{stock_id} replaces a batch. DELETE /stock/{stock_id} removes it.
+  Use available alone for yes/no tracking or add a description like "half a jar".
+  For estimates, count in any consistent unit. Capacity uses the same unit.
+
+```json
+{"name":"Paprika","kind":"spice","amount":3,"unit":"spoons","capacity":10}
+```
+
+- POST /meals previews stock deductions, optional remaining food and an
+  optional recipe. Replace the example ID with the one returned by /stock.
+  Review the preview, then send the same body once with ?confirm=true.
+  A second confirmed request records a second meal. Stock and history
+  change together. Descriptive amounts require manual edits.
+
+```json
+{
+  "dish":"Bean soup",
+  "used":[{"stock_id":1,"amount":1,"unit":"spoons"}],
+  "remaining":{"name":"Bean soup","kind":"leftover","description":"half a bowl"},
+  "recipe":{"dish":"Bean soup","ingredients":["beans","paprika"],"method":"Simmer together","taste_notes":"Try lemon next time"}
+}
+```
+
+- PUT /recipe previews the recipe object alone. Add ?confirm=true to save
+  or replace the recipe by dish name. Chat suggestions never overwrite it.
+- Ask "What should I cook?" to choose a meal based on PC time. This prompt
+  includes up to two low-stock notices at or below 20% capacity. No push
+  notifications yet. The full list is in GET /kitchen.
 
 ## Future goals
 
