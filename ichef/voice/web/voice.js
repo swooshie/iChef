@@ -7,9 +7,9 @@ let ctx, worklet, stream, input, player, busy = false, opening = false;
 let generation = 0, armedUntil = 0, historyTurns = [], chunks = [], speech = false, quiet = 0;
 let pending = new AbortController();
 
-for (let i = 0; i < 61; i++) {
+for (let i = 0; i < 7; i++) {
   const bar = document.createElement("span");
-  bar.style.height = (7 + 52 * Math.pow(Math.sin(i * .36), 2) * (.4 + .6 * Math.cos(i * 1.67) ** 2)) + "px";
+  bar.style.height = [6,12,18,10,20,14,6][i] + "px";
   bar.style.animationDelay = (-.07 * i) + "s";
   $("bars").append(bar);
 }
@@ -152,10 +152,30 @@ function add(role, text) {
   card.className = role;
   const who = document.createElement("strong");
   who.textContent = role === "user" ? "You" : "iChef";
-  card.append(who, document.createTextNode(text));
+  card.append(who);
+  if (role==="assistant" && /^Top pick - /m.test(text)) {
+    for (const line of text.split("\n")) {
+      const match = /^(Top pick|Alternative [12]|Plan ahead) - (.+)$/.exec(line);
+      const block = document.createElement("div");
+      if (match) {
+        block.className = match[1]==="Top pick" ? "dish first" : "dish";
+        const label = document.createElement("small"), title = document.createElement("b");
+        label.textContent = match[1];
+        const detail = match[2].indexOf(" (");
+        title.textContent = detail < 0 ? match[2] : match[2].slice(0,detail);
+        block.append(label,title);
+        if (detail >= 0) block.append(document.createTextNode(match[2].slice(detail)));
+      } else {
+        block.className = "footnote";
+        block.textContent = line;
+      }
+      card.append(block);
+    }
+  } else card.append(document.createTextNode(text));
   $("thread").append(card);
   $("ideas").hidden = true;
-  card.scrollIntoView({block:"nearest"});
+  $("welcome").hidden = true;
+  card.scrollIntoView({block:card.offsetHeight > $("thread").clientHeight ? "start" : "nearest"});
 }
 
 async function speak(text, gen) {
@@ -251,8 +271,20 @@ sound.onchange = () => { if (!sound.checked && player) player.stop(); };
 $("stop").onclick = stopAll;
 $("clear").onclick = () => {
   stopAll(); historyTurns = []; $("thread").replaceChildren(); $("ideas").hidden=false; $("text").value="";
+  $("welcome").hidden=false;
+  ready();
 };
 document.querySelector("form").onsubmit = event => { event.preventDefault(); typed($("text").value); };
-document.querySelectorAll("#ideas button").forEach(b => b.onclick=()=>typed(b.textContent));
+document.querySelectorAll("#ideas button").forEach(b => b.onclick=()=>{
+  if (!b.dataset.template) return typed(b.textContent);
+  $("text").value = b.dataset.template;
+  $("text").focus();
+});
+$("text").onkeydown = e => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+    e.preventDefault();
+    e.target.form.requestSubmit();
+  }
+};
 document.addEventListener("visibilitychange", () => { if (document.hidden) stopAll(); });
 window.addEventListener("pagehide",stopAll);

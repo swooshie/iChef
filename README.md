@@ -22,8 +22,17 @@ recent meals, leftovers and groceries that need using soon.
 
 ## Project status
 
-Phase 5 adds a local browser voice interface on Windows. An iPhone
-interface and background notifications are still planned.
+Phase 6 combines text and voice in a web kitchen on Windows. Phase 7
+will add iPhone access. Phase 8 covers daily planning and notifications.
+
+## Web kitchen
+
+Use Kitchen chat to switch between voice and text in one conversation.
+Enter sends a message and Shift+Enter starts a new line. Log a meal
+prefills a draft. New chat clears the conversation while keeping kitchen
+records. The sidebar lets you search pantry items, saved recipes and
+cooking history. Opening these read-only views stops microphone capture.
+On small screens, use the menu button to reveal the sidebar.
 
 ## Talk to iChef
 
@@ -35,7 +44,7 @@ once and start the local server from the repository root.
 .\.venv\Scripts\python.exe -m uvicorn ichef.app:app --host 127.0.0.1 --port 8015
 ```
 
-Open [Kitchen talk](http://127.0.0.1:8015/voice/) in Edge or Chrome.
+Open [Kitchen chat](http://127.0.0.1:8015/voice/) in Edge or Chrome.
 
 - Tap the microphone to start and tap again to finish. Allow microphone
   access when prompted. You can also type.

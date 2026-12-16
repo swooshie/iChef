@@ -3,43 +3,76 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>iChef | Kitchen talk</title>
+<title>iChef | Kitchen chat</title>
+<link rel="icon" href="chef.svg">
 <link rel="stylesheet" href="style.css">
 <script defer src="voice.js"></script>
+<script defer src="kitchen.js"></script>
 </head>
 <body>
-<header>
-  <div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 22h34l-3 14q-1 5-6 5H16q-5 0-6-5zM4 22h40M11 16l26-5M20 13q-2-10 7-8 3 1 2 7M5 28H2m41 0h3"/></svg>iChef</div>
-  <button id="clear">New conversation</button>
-</header>
+<svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<symbol id="pot" viewBox="0 0 24 24"><path d="M4 10h16v6q0 5-5 5H9q-5 0-5-5Zm-3 2h3m16 0h3M4 7l15-4M9 5q-1-5 4-4l1 3"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+<symbol id="bubble" viewBox="0 0 24 24"><path d="M20 15q0 4-4 4H9l-6 3V7q0-4 4-4h9q4 0 4 4Z"/><path d="M7 11h.1m4.4 0h.1m4.4 0h.1" stroke-width="2.8"/></symbol>
+<symbol id="basket" viewBox="0 0 24 24"><path d="M2 10h20l-3 10H5ZM6 10l4-7m8 7-4-7M9 14v2m6-2v2"/></symbol>
+<symbol id="book" viewBox="0 0 24 24"><path d="M12 6q-4-3-10-2v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 5v5h5m4-3v6l4 2"/></symbol>
+<symbol id="wave" viewBox="0 0 24 24"><path d="M2 10v4m5-8v12m5-15v18m5-14v10m5-7v4"/></symbol>
+<symbol id="volume" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zm13-1q4 4 0 8m3-11q7 7 0 14"/></symbol>
+<symbol id="microphone" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7" stroke-width="2.3"/></symbol>
+<symbol id="spark" viewBox="0 0 24 24"><path d="m10 4 2.5 7 6 2-6 2.5L10 22l-2.5-6.5L1 13l6.5-2zM19 1v6m-3-3h6"/></symbol>
+<symbol id="time" viewBox="0 0 24 24"><circle cx="12" cy="13" r="9"/><path d="M10 1h4m-2 7v5l4 1m3-8 2-2"/></symbol>
+<symbol id="menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+</svg>
+<aside id="rail">
+  <div class="brand"><img src="chef.svg" alt="">iChef</div>
+  <button id="clear"><svg><use href="#plus"/></svg>New chat</button>
+  <nav aria-label="My kitchen">
+    <button data-view="chat" aria-current="page"><svg><use href="#bubble"/></svg>Kitchen chat</button>
+    <button data-view="pantry"><svg><use href="#basket"/></svg>Pantry<span id="count"></span></button>
+    <button data-view="recipes"><svg><use href="#book"/></svg>Recipes</button>
+    <button data-view="history"><svg><use href="#clock"/></svg>Cooking history</button>
+  </nav>
+  <div class="bottom"><span class="led"></span><div><b>Local kitchen</b><small>Running on this PC</small></div></div>
+</aside>
+<button id="shade" hidden aria-label="Close navigation"></button>
 <main>
-  <section class="panel">
-    <div class="tiny"><i></i> LOCAL VOICE</div>
-    <h1>Kitchen talk</h1>
-    <p id="status" role="status">Tap the mic to start.</p>
-    <div class="dial">
-      <div id="bars" aria-hidden="true"></div>
-      <button id="mic" aria-label="Start recording">
-        <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="11" y="3" width="10" height="17" rx="5"/><path d="M7 15a9 9 0 0018 0M16 24v5m-5 0h10"/></svg>
-      </button>
-    </div>
-    <div class="controls">
-      <label><input id="hands" type="checkbox"> Hands-free</label>
-      <label><input id="sound" type="checkbox" checked> Speak replies</label>
-      <button id="stop" hidden>Stop</button>
-    </div>
-    <p class="hint">In hands-free mode, say <b>"Hey Chef"</b> before each request. Keep this tab visible.</p>
-  </section>
-  <section class="talk">
+  <header>
+    <button id="open" aria-label="Open navigation"><svg><use href="#menu"/></svg></button>
+    <strong id="section">Kitchen chat</strong>
+    <label title="Keep this tab visible and say Hey Chef"><svg><use href="#wave"/></svg>Hands-free<input id="hands" type="checkbox"></label>
+    <label title="Read responses aloud"><svg><use href="#volume"/></svg>Speak replies<input id="sound" type="checkbox" checked></label>
+  </header>
+  <section id="chat">
     <div id="thread" role="log" aria-live="polite"></div>
-    <div id="ideas">
-      <p>Try asking</p>
-      <button>What should I cook?</button>
-      <button>Dinner in 30 minutes</button>
-      <button>I made scrambled eggs</button>
+    <div id="welcome">
+      <img src="chef.svg" alt="">
+      <h1>What's <em>cooking?</em></h1>
+      <p>Ask for a meal idea, log a dish, or tell me what you brought home.</p>
     </div>
-    <form><input id="text" maxlength="2000" autocomplete="off" aria-label="Message" placeholder="Type a message instead..." required><button id="send" aria-label="Send message">Send</button></form>
-    <small>Audio is processed on this PC. iChef does not save recordings.</small>
+    <div id="composer">
+      <form>
+        <textarea id="text" rows="2" maxlength="2000" aria-label="Message" placeholder="Ask iChef anything about your kitchen..." required></textarea>
+        <div class="tools">
+          <div id="bars" aria-hidden="true"></div>
+          <span id="status" role="status">Tap the mic to start.</span>
+          <button type="button" id="stop" hidden>Stop</button>
+          <button type="button" id="mic" aria-label="Start recording" title="Talk to iChef"><svg><use href="#microphone"/></svg></button>
+          <button id="send" aria-label="Send message" title="Send"><svg><use href="#arrow"/></svg></button>
+        </div>
+      </form>
+      <div id="ideas">
+        <button><svg><use href="#spark"/></svg>What should I cook?</button>
+        <button><svg><use href="#time"/></svg>Dinner in 30 minutes</button>
+        <button data-template="I made "><svg><use href="#pot"/></svg>Log a meal</button>
+      </div>
+    </div>
+  </section>
+  <section id="library" hidden>
+    <h1 id="heading"></h1>
+    <input id="filter" type="search" placeholder="Search..." aria-label="Search kitchen">
+    <div id="rows"></div>
   </section>
 </main>
 </body>
