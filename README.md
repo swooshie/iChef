@@ -119,7 +119,7 @@ Use a Google Cloud project with the Gmail API enabled. Configure Google
 Auth Platform for an external audience, add permitted accounts as test
 users, and create a Desktop OAuth client. See the
 [Google setup guide](https://developers.google.com/workspace/gmail/api/quickstart/python).
-Save the downloaded JSON as data/credentials.json. Never share this file.
+Save the downloaded JSON as secret/credentials.json. Never share this file.
 Optional data/owner.txt contains the name to look for in receipts.
 Credentials, tokens and SQLite records are local files, not encrypted by
 iChef. Restrict access to your Windows account. Keep the API on localhost.

@@ -30,9 +30,11 @@ def save_token(path, credentials):
 
 
 def login(account):
-    client = DB.parent / "credentials.json"
+    client = DB.parent.parent / "secret" / "credentials.json"
     if not client.exists():
-        raise SystemExit("Missing data/credentials.json. See README.md for Google setup.")
+        client = DB.parent / "credentials.json"
+    if not client.exists():
+        raise SystemExit("Missing secret/credentials.json. See README.md for Google setup.")
     config = json.loads(client.read_text(encoding="utf-8-sig"))
     installed = config["installed"]
     if (installed["auth_uri"] != "https://accounts.google.com/o/oauth2/auth" or
