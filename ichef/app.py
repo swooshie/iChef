@@ -9,7 +9,7 @@ import httpx
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field, StringConstraints
 
-from ichef import intake, kitchen as k, planner
+from ichef import checkin, intake, kitchen as k, planner
 from ichef.gmail import gmail_scan
 from ichef.paths import DB
 
@@ -149,6 +149,11 @@ def chat(conversation: Conversation):
             break
     with k.kitchen(DB) as db:
         context = k.snapshot(db, day, for_chat=True)
+    def estimate(system, dish, schema):
+        return generate(system, [Turn(role="user", content=dish)], schema)
+    response = checkin.handle(DB, turns, context, estimate)
+    if response:
+        return {"role": "assistant", "content": response}
     request = planner.request_for(turns)
     skipped = []
     history = turns

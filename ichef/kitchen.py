@@ -53,6 +53,15 @@ class Recipe(Record):
     ingredients: list[Name] = Field(min_length=1)
     method: Text
     taste_notes: Text | None = None
+    cook_minutes: int | None = Field(default=None, gt=0)
+    advance_step: Name | None = None
+    advance_minutes: int | None = Field(default=None, gt=0)
+
+    @model_validator(mode="after")
+    def validate_timing(self):
+        if self.advance_minutes and not self.advance_step:
+            raise ValueError("Describe the advance step for this duration.")
+        return self
 
 
 class Use(Record):
@@ -86,6 +95,8 @@ def kitchen(path):
             CREATE TABLE IF NOT EXISTS stock (id INTEGER PRIMARY KEY AUTOINCREMENT, body TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS recipes (dish TEXT PRIMARY KEY, body TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS meals (id INTEGER PRIMARY KEY, logged TEXT, body TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS meal_drafts (
+                code TEXT PRIMARY KEY, body TEXT NOT NULL, expires INTEGER NOT NULL);
         """)
         db.execute("BEGIN IMMEDIATE")
         yield db
@@ -97,7 +108,7 @@ def insert_stock(db, item):
 
 def save_recipe(db, recipe):
     db.execute("INSERT OR REPLACE INTO recipes VALUES (?,?)",
-               (recipe.dish.casefold(), recipe.model_dump_json()))
+               (recipe.dish.casefold(), recipe.model_dump_json(exclude_none=True)))
 
 
 def log_meal(db, meal, confirm):

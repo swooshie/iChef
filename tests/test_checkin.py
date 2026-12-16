@@ -1,0 +1,75 @@
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest import TestCase
+from unittest.mock import patch
+
+from fastapi.testclient import TestClient
+
+from ichef import app
+
+
+class CheckinTests(TestCase):
+    def setUp(self):
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.enterContext(patch.object(app, "DB", Path(folder.name) / "test.db"))
+        self.client = self.enterContext(TestClient(app.app))
+        self.client.post("/stock", json=dict(name="Eggs", amount=6, unit="pieces", kind="grocery"))
+        self.model = self.enterContext(patch.object(app, "generate", return_value={"used": [
+            dict(stock_id=1,amount=2), dict(stock_id=99, amount=3)]}))
+
+    def say(self, prompt, previous=None):
+        turns = []
+        if previous:
+            turns = [dict(role="user", content="I made an omelette"), dict(role="assistant", content=previous)]
+        turns.append(dict(role="user", content=prompt))
+        response = self.client.post("/chat", json=dict(messages=turns))
+        response.raise_for_status()
+        return response.json()["content"]
+
+    def state(self):
+        return self.client.get("/kitchen").json()
+
+    def test_edit_and_replay(self):
+        before = self.state()
+        draft = self.say("I cooked an omelette")
+        self.assertIn("leaving 4", draft)
+        correction = self.say("Actually, I used 3 eggs", draft)
+        self.assertIn("leaving 3", correction)
+        self.assertIn("already handled", self.say("yes", draft))
+        self.assertEqual(before, self.state())
+        self.assertIn("Logged", self.say("yes", correction))
+        self.say("yes", correction)
+        self.assertEqual(len(self.state()["history"]), 1)
+        self.assertEqual(self.state()["stock"][0]["amount"], 3)
+
+    def test_stale(self):
+        draft = self.say("I made toast using 1 eggs")
+        self.client.delete("/stock/1")
+        self.assertIn("Stock changed", self.say("confirm", draft))
+        self.assertFalse(self.state()["history"])
+        self.model.assert_not_called()
+
+    def test_expired(self):
+        draft = self.say("I made toast")
+        with patch("ichef.checkin.time.time", return_value=9999999999):
+            self.assertIn("expired", self.say("yes", draft))
+        self.assertFalse(self.state()["history"])
+
+    def test_cancel(self):
+        before = self.state()
+        draft = self.say("I made eggs using 2 eggs")
+        self.assertIn("Cancelled", self.say("cancel", draft))
+        self.assertIn("already handled", self.say("yes", draft))
+        self.assertEqual(before, self.state())
+
+    def test_unknown(self):
+        self.assertIn("Nothing saved", self.say("I made soup using 2 pears"))
+        self.assertFalse(self.state()["history"])
+
+    def test_portion_not_whole_inventory(self):
+        self.assertIn("leaving 4", self.say("I made scrambled eggs"))
+        self.model.assert_not_called()
+        self.model.return_value = {"used": [{"stock_id": 1, "amount": 6}]}
+        self.assertIn("No deductions", self.say("I made an omelette"))
+        self.assertIn("Nothing saved", self.say("I made eggs using 7 eggs"))
