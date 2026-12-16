@@ -6,7 +6,7 @@ from email.utils import parseaddr
 from html.parser import HTMLParser
 import re
 
-from kitchen import Stock
+from ichef.kitchen import Stock
 
 
 class Lines(HTMLParser):

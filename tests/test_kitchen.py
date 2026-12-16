@@ -5,8 +5,8 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-import app
-from kitchen import meal_question
+from ichef import app
+from ichef.kitchen import meal_question
 
 
 class MemoryTests(TestCase):

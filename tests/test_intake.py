@@ -7,9 +7,8 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-import app
-import intake
-import receipts
+from ichef import app, intake
+from ichef.gmail import gmail_scan, receipts
 
 
 def example(html=False):
@@ -75,7 +74,6 @@ class IntakeTests(TestCase):
 
     def test_scan_pages_and_duplicates(self):
         import base64
-        import gmail_scan
         from datetime import datetime
         from unittest.mock import Mock
         raw = example().replace(b"orders.example.org", b"orders.walmart.com")
@@ -92,7 +90,6 @@ class IntakeTests(TestCase):
         self.assertEqual(intake.pending(self.path)[0]["name_match"], 1)
 
     def test_school_independent(self):
-        import gmail_scan
         from requests.exceptions import Timeout
         for account in gmail_scan.STORES:
             (self.path.parent / f"token-{account}.json").touch()

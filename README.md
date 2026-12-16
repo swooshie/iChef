@@ -25,6 +25,13 @@ recent meals, leftovers and groceries that need using soon.
 Phase 3 adds grocery review and optional read-only Gmail scanning to the
 local Windows API. Voice and the iPhone interface are planned.
 
+## Project layout
+
+- `ichef/` contains the API, kitchen memory, grocery review and shared paths.
+- `ichef/gmail/` contains the Gmail scanner and receipt parser.
+- `tests/` contains the automated tests.
+- `data/` and `secret/` hold private local files and are ignored by Git.
+
 ## Try a conversation
 
 Install Python 3.12 and Ollama, then open PowerShell in the project folder.
@@ -39,7 +46,7 @@ ollama pull qwen3:4b
 Start the API and leave this terminal open.
 
 ```powershell
-.\.venv\Scripts\python.exe -m uvicorn app:app --host 127.0.0.1
+.\.venv\Scripts\python.exe -m uvicorn ichef.app:app --host 127.0.0.1
 ```
 
 Open [the interactive API](http://127.0.0.1:8000/docs), expand
@@ -128,14 +135,14 @@ Run each command separately and choose the corresponding account in the
 browser. Skip the school login if administrator policy blocks it.
 
 ```powershell
-.\.venv\Scripts\python.exe gmail_scan.py personal
-.\.venv\Scripts\python.exe gmail_scan.py school
-.\.venv\Scripts\python.exe gmail_scan.py scan
+.\.venv\Scripts\python.exe -m ichef.gmail.gmail_scan personal
+.\.venv\Scripts\python.exe -m ichef.gmail.gmail_scan school
+.\.venv\Scripts\python.exe -m ichef.gmail.gmail_scan scan
 ```
 
 The Gmail read-only scope covers the mailbox. The scanner searches the
 last 30 days for receipt, delivery and order subjects from walmart.com
-(personal) and sayweee.com (school). Edit STORES in gmail_scan.py for
+(personal) and sayweee.com (school). Edit STORES in ichef/gmail/gmail_scan.py for
 other sender domains. Reconnect when Google expires test credentials.
 Revoke access in your Google account to disconnect.
 

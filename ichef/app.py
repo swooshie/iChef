@@ -1,20 +1,19 @@
 from contextlib import closing
 from datetime import date, datetime, timedelta
-from pathlib import Path
 import sqlite3
 import json
 import re
 from typing import Annotated, Literal
 
 import httpx
-import intake
-import gmail_scan
-import kitchen as k
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field, StringConstraints
 
+from ichef import intake, kitchen as k
+from ichef.gmail import gmail_scan
+from ichef.paths import DB
+
 app = FastAPI(title="iChef")
-DB = Path(__file__).parent / "data" / "ichef.sqlite3"
 MODEL = "qwen3:4b"
 SYSTEM = (
     "You are iChef, a friendly, casual cooking assistant. Answer briefly in English. "
