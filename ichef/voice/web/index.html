@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>iChef | Kitchen chat</title>
-<link rel="icon" href="chef.svg">
+<link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
 <script defer src="voice.js"></script>
+<script defer src="orb.js"></script>
 <script defer src="kitchen.js"></script>
 </head>
 <body>
@@ -26,7 +27,7 @@
 <symbol id="menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
 </svg>
 <aside id="rail">
-  <div class="brand"><img src="chef.svg" alt="">iChef</div>
+  <div class="brand"><img src="icon.svg" alt="">iChef</div>
   <button id="clear"><svg><use href="#plus"/></svg>New chat</button>
   <nav aria-label="My kitchen">
     <button data-view="chat" aria-current="page"><svg><use href="#bubble"/></svg>Kitchen chat</button>
@@ -47,9 +48,12 @@
   <section id="chat">
     <div id="thread" role="log" aria-live="polite"></div>
     <div id="welcome">
-      <img src="chef.svg" alt="">
-      <h1>What's <em>cooking?</em></h1>
-      <p>Ask for a meal idea, log a dish, or tell me what you brought home.</p>
+      <button id="orb" aria-label="Talk to iChef" title="Talk to iChef">
+        <canvas width="420" height="420" aria-hidden="true"></canvas>
+        <svg><use href="#microphone"/></svg>
+      </button>
+      <h1>What's cooking?</h1>
+      <p>Tap to talk or type a message below.</p>
     </div>
     <div id="composer">
       <form>
@@ -58,7 +62,7 @@
           <div id="bars" aria-hidden="true"></div>
           <span id="status" role="status">Tap the mic to start.</span>
           <button type="button" id="stop" hidden>Stop</button>
-          <button type="button" id="mic" aria-label="Start recording" title="Talk to iChef"><svg><use href="#microphone"/></svg></button>
+          <button type="button" id="mic" aria-label="Start recording" title="Talk to iChef"><canvas width="112" height="112" aria-hidden="true"></canvas><svg><use href="#microphone"/></svg></button>
           <button id="send" aria-label="Send message" title="Send"><svg><use href="#arrow"/></svg></button>
         </div>
       </form>

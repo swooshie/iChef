@@ -4,6 +4,7 @@ const mic = $("mic"), hands = $("hands"), sound = $("sound"), statusLine = $("st
 const say = message => statusLine.textContent = message;
 const wake = /^hey[,.! ]+chef\b[,.!?: ]*/i;
 let ctx, worklet, stream, input, player, busy = false, opening = false;
+let meter, inputLevel = 0;
 let generation = 0, armedUntil = 0, historyTurns = [], chunks = [], speech = false, quiet = 0;
 let pending = new AbortController();
 
@@ -18,12 +19,16 @@ function render() {
   mic.disabled = busy || opening;
   mic.classList.toggle("recording", !!stream);
   mic.setAttribute("aria-label", stream ? "Stop recording" : "Start recording");
+  $("orb").setAttribute("aria-label", stream ? "Stop recording" : "Talk to iChef");
+  $("orb").disabled = mic.disabled;
+  document.body.dataset.mode = player ? "speaking" : busy || opening ? "thinking" : stream ? "listening" : "idle";
   $("stop").hidden = !(stream || busy || opening);
   $("send").disabled = busy || opening;
   $("bars").classList.toggle("live", Boolean(player || (stream && !busy)));
 }
 
 function clearBuffer() {
+  inputLevel = 0;
   chunks = [];
   speech = false;
   quiet = 0;
@@ -108,7 +113,9 @@ async function start() {
 function listen(samples) {
   const seconds = samples.length / ctx.sampleRate;
   chunks.push(samples);
-  const loud = samples.reduce((sum,x) => sum + x*x, 0) / samples.length > .0001;
+  const power = samples.reduce((sum,x) => sum + x*x, 0) / samples.length;
+  inputLevel = Math.min(1, Math.sqrt(power)*9);
+  const loud = power > .0001;
   if (loud) {
     speech = true;
     quiet = 0;
@@ -189,7 +196,9 @@ async function speak(text, gen) {
   if (gen !== generation || !sound.checked) return;
   player = ctx.createBufferSource();
   player.buffer = buffer;
-  player.connect(ctx.destination);
+  meter = ctx.createAnalyser();
+  meter.fftSize = 512;
+  player.connect(meter).connect(ctx.destination);
   say("Speaking...");
   render();
   await new Promise(resolve => { player.onended = resolve; player.start(); });
@@ -262,6 +271,7 @@ function typed(text) {
 }
 
 mic.onclick = () => stream ? (hands.checked ? stopAll() : finish()) : start();
+$("orb").onclick = () => mic.click();
 hands.onchange = () => {
   if (!hands.checked) return stopAll();
   if (stream || busy || opening) { stopAll(); hands.checked = true; }
