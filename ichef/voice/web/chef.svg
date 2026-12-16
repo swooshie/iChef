@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 172" fill="none">
+ <ellipse cx="121" cy="156" rx="62" ry="6" fill="#eddfcd"/>
+ <g stroke="#35231c" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round">
+ <path d="M68 105Q45 109 43 95M176 106q28 2 28-24" stroke-width="5"/>
+ <path fill="#fffaf0" d="M47 99q-10 7-17-2l-8-11q-5-9 3-7l7 6-6-14q0-8 7-3l7 13-1-12q2-7 7-1l3 17q7-9 10-4 3 4-4 12z"/>
+ <path d="M41 90q2-5 8-5m-13 16 15-5"/>
+ <path fill="#fffaf0" d="M196 86q-11-6-7-15 4-6 9-1 7-8 12-1 8-3 9 4 1 10-9 15z"/>
+ <path d="m202 71-1 6m9-7-1 7"/>
+ <path d="m202 62 4-24m-4 26 17-22m-16 21 10-27m-12 27 1-19" stroke-width="2.2"/>
+ <path d="M202 61q-12-15-2-27 9-10 20-3 13 9 0 24l-13 10m-6-5q-5-32 12-31 15 3-8 34" fill="#fffaf0" stroke-width="2.6"/>
+ <path fill="#bd7846" d="m198 68 3-10 8 3-1 6m-3 19-4 12q-4 6-9 0l4-14"/>
+ <path fill="#fb5a40" d="M118 66c-47-22-76 26-53 66q18 30 56 19 39 12 57-25c20-47-22-82-60-60Z"/>
+ <path fill="#e8432e" stroke="none" d="M69 135q17 21 52 14 49 13 59-42-8 29-44 34-39 6-67-6"/>
+ <path d="M77 87q-6 6-7 14" stroke="#ffb291" stroke-width="6"/>
+ <path fill="#52945e" d="M96 66 81 76q14 0 25-4l-4 13q13-4 19-14l18 9-4-10 18 2-13-11z"/>
+ <g transform="rotate(-9 116 54)">
+ <path fill="#fffdf7" d="M87 60 82 48C60 49 56 10 91 17q18-26 42-2c28-6 39 26 14 34l-2 13q-27-5-58-2Z"/>
+ <path d="M87 52q32-4 58 1m-46-3-4-12m32 12 4-12m-40-20q-3 4-3 8m44-10 4 8"/>
+ </g>
+ <path d="M90 99q5-5 10-2m37 0q5-3 10 1" stroke-width="2.8"/>
+ <g fill="#35231c" stroke="none"><ellipse cx="98" cy="109" rx="4.4" ry="6.8"/><ellipse cx="140" cy="109" rx="4.4" ry="6.8"/></g>
+ <g fill="#ff9a77" stroke="none"><ellipse cx="85" cy="120" rx="8" ry="4.5"/><ellipse cx="153" cy="120" rx="8" ry="4.5"/></g>
+ <path d="M108 118q10 5 23-1c-4 18-19 19-23 1Z" fill="#45251c"/>
+ <path d="M114 127q6-5 12-1-5 7-12 1" stroke="none" fill="#ff9479"/>
+ <path d="m32 34 3 10 9 3-9 3-3 10-3-10-9-3 9-3zm165 86 3 9 8 3-8 3-3 9-3-9-8-3 8-3z" fill="#ffbf35" stroke-width="2.4"/>
+ <path d="m169 25 7-9m-4 18 11-3M36 121l-10 4m16 3-6 9" stroke="#ef6846" stroke-width="4"/>
+ </g>
+</svg>

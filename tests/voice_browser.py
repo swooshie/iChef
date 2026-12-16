@@ -38,6 +38,14 @@ with sync_playwright() as runtime:
     page.wait_for_function("document.querySelector('#status').textContent.startsWith('Listening for')")
     page.locator("#stop").click()
     assert page.evaluate("device.getTracks().every(t=>t.readyState==='ended')")
+    page.locator("#open").click()
+    page.locator('[data-view="pantry"]').click()
+    page.locator("#filter").fill("no-matching-food-123456")
+    page.wait_for_selector("text=No matches. Try a different search.")
+    page.set_viewport_size({"width": 1366, "height": 768})
+    for view in ("history", "recipes", "chat"):
+        page.locator(f'[data-view="{view}"]').click()
+    assert page.locator("article.assistant").count() == 1
     page.locator("#sound").uncheck()
     page.locator("#mic").click()
     page.wait_for_selector("#mic.recording")
@@ -47,6 +55,12 @@ with sync_playwright() as runtime:
     page.wait_for_function("document.querySelectorAll('article.assistant').length===2")
     page.locator("#clear").click()
     assert not page.locator("article").count()
+    page.locator("[data-template]").click()
+    assert page.locator("#text").input_value() == "I made "
+    page.locator("#text").fill("What should I cook?")
+    page.locator("#text").press("Enter")
+    page.wait_for_selector("article.assistant")
+    assert "would you prefer" in page.locator("article.assistant").inner_text()
     assert not errors, errors
     print("Passed hands-free wake, non-wake, track shutdown, tap mode and reset.")
     browser.close()
