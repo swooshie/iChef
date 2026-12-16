@@ -10,3 +10,4 @@ token*.json
 client_secret*.json
 *credentials*.json
 *.sqlite3-*
+/secret/
