@@ -22,8 +22,26 @@ recent meals, leftovers and groceries that need using soon.
 
 ## Project status
 
-Phase 3 adds grocery review and optional read-only Gmail scanning to the
-local Windows API. Voice and the iPhone interface are planned.
+Phase 4 adds pantry-checked meal recommendations to the local API.
+Voice and the iPhone interface are planned.
+
+## Meal suggestions
+
+Ask "What should I cook?" and choose a meal, or try "Suggest dinner
+tomorrow without eggs" or "Breakfast in 15 minutes". Send the conversation
+history with "Something else" to skip the previous picks.
+
+Python matches a starter menu, saved recipes with plain ingredient names,
+and leftovers against available stock. Water is assumed. Explicit minute
+limits exclude unknown durations. Simple exclusions like "without eggs"
+match individual stock names. Compound ingredients, dietary restrictions
+and portion sizes need a manual check.
+
+Qwen ranks eligible IDs using preferences, routine and recent dishes.
+The planner retries an invalid ranking once and falls back to local ordering
+if needed. Python displays up to three choices. Planning never deducts stock.
+This validation covers the meal planner only. General chat replies are
+generated directly by the model.
 
 ## Project layout
 

@@ -9,7 +9,7 @@ import httpx
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field, StringConstraints
 
-from ichef import intake, kitchen as k
+from ichef import intake, kitchen as k, planner
 from ichef.gmail import gmail_scan
 from ichef.paths import DB
 
@@ -149,17 +149,41 @@ def chat(conversation: Conversation):
             break
     with k.kitchen(DB) as db:
         context = k.snapshot(db, day, for_chat=True)
+    request = planner.request_for(turns)
+    skipped = []
+    history = turns
+    while not request and (previous := planner.previous_picks(history)):
+        skipped.extend(previous)
+        history = history[:-2]
+        request = planner.request_for(history)
+    if request and skipped:
+        request = (request[0], request[1] + " " + prompt.lower())
+    if request:
+        def rank(instructions, schema):
+            return generate(instructions, [Turn(role="user", content="Rank the meal choices.")], schema)
+        return {"role": "assistant", "content": clean(planner.plan(context, *request, rank, skipped))}
     system = SYSTEM + "\nKitchen data: " + json.dumps(context, default=str)
+    reply = generate(system, turns, {
+        "type": "object",
+        "properties": {"answer": {"type": "string"}},
+        "required": ["answer"],
+    }).get("answer")
+    if not isinstance(reply, str) or not clean(reply):
+        raise HTTPException(502, "Ollama did not return a usable answer.")
+    return {"role": "assistant", "content": clean(reply)}
+
+
+def clean(reply):
+    return re.sub(r"[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F\u200D\u20E3]", "", reply).strip()
+
+
+def generate(system, turns, schema):
     model = model_name()
     payload = {
         "model": model,
         "stream": False,
         "think": False,
-        "format": {
-            "type": "object",
-            "properties": {"answer": {"type": "string"}},
-            "required": ["answer"],
-        },
+        "format": schema,
         "messages": [{"role": "system", "content": system}] + [t.model_dump() for t in turns],
         "options": {"num_predict": 512, "temperature": 0.3},
     }
@@ -169,12 +193,8 @@ def chat(conversation: Conversation):
         if response.status_code == 404:
             raise HTTPException(503, f"Install the local model with ollama pull {model}")
         response.raise_for_status()
-        reply = json.loads(response.json()["message"]["content"])["answer"]
-        if not isinstance(reply, str):
-            raise ValueError
-        # Preserve ingredient names, fractions and temperature units.
-        reply = re.sub(r"[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F\u200D\u20E3]", "", reply).strip()
-        if not reply:
+        reply = json.loads(response.json()["message"]["content"])
+        if not isinstance(reply, dict):
             raise ValueError
     except httpx.ReadTimeout:
         raise HTTPException(504, "Ollama is taking too long. Retry after the model warms up.")
@@ -182,4 +202,4 @@ def chat(conversation: Conversation):
         raise HTTPException(503, "Check that Ollama is running locally and try again.")
     except (httpx.HTTPStatusError, KeyError, TypeError, ValueError):
         raise HTTPException(502, "Ollama did not return a usable answer.")
-    return {"role": "assistant", "content": reply}
+    return reply
