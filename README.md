@@ -22,11 +22,39 @@ recent meals, leftovers and groceries that need using soon.
 
 ## Project status
 
-Planning only. The goal is to run locally on a Windows PC without paid
-AI services. The PC needs to be awake to serve the iPhone app.
-The proposed stack is FastAPI, SQLite, Ollama, Whisper and Piper.
-Start with an iPhone web app and a talk button. Test hands-free activation
-with Apple's Vocal Shortcuts.
+Phase 1 provides a local cooking chat API on Windows. Pantry tracking,
+Gmail, voice and the iPhone interface are planned.
+
+## Try a conversation
+
+Install Python 3.12 and Ollama, then open PowerShell in the project folder.
+With Ollama running, set up the app once.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+ollama pull qwen3:4b
+```
+
+Start the API and leave this terminal open.
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn app:app --host 127.0.0.1
+```
+
+Open [the interactive API](http://127.0.0.1:8000/docs), expand
+`POST /chat`, click **Try it out**, paste the following and click **Execute**.
+
+```json
+{"messages": [{"role": "user", "content": "I have eggs and rice. What can I make in 10 minutes?"}]}
+```
+
+For a follow-up, append the returned assistant object and your next user
+message to the list. Send up to nine alternating messages. Only the model
+setting is stored in SQLite. The API has no login, so keep it on localhost.
+
+Run the tests with `.\.venv\Scripts\python.exe -m unittest -v`.
+They use a temporary database and simulated Ollama responses.
 
 ## Future goals
 
