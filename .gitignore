@@ -1,0 +1,9 @@
+/.notes/
+.venv/
+__pycache__/
+.env
+*.sqlite*
+*.db
+credentials*.json
+token*.json
+/data/
