@@ -22,8 +22,8 @@ recent meals, leftovers and groceries that need using soon.
 
 ## Project status
 
-Phase 2 adds kitchen memory to the local Windows cooking API. Gmail,
-voice and the iPhone interface are planned.
+Phase 3 adds grocery review and optional read-only Gmail scanning to the
+local Windows API. Voice and the iPhone interface are planned.
 
 ## Try a conversation
 
@@ -51,7 +51,8 @@ Open [the interactive API](http://127.0.0.1:8000/docs), expand
 
 For a follow-up, append the returned assistant object and your next user
 message to the list. Send up to nine alternating messages. Chat reads
-kitchen memory but does not save messages or change inventory.
+kitchen memory. Grocery commands can queue items and explicit confirmations
+can change inventory. General conversations are not saved.
 The API has no login, so keep it on localhost.
 
 Run the tests with `.\.venv\Scripts\python.exe -m unittest -v`.
@@ -100,6 +101,56 @@ Use fictional examples only in a disposable database.
 - Ask "What should I cook?" to choose a meal based on PC time. This prompt
   includes up to two low-stock notices at or below 20% capacity. No push
   notifications yet. The full list is in GET /kitchen.
+
+## Grocery review
+
+Send these commands to POST /chat. Each command works as a single user turn.
+
+1. Try "I brought home 2 bags of rice and 3 apples" or "add 4 pears".
+2. Use "review groceries" for the oldest pending batch. GET /groceries
+   lists all batches. Verify the item names, quantities and dates.
+3. For batch 7, "confirm 7: 1, 3" imports only lines 1 and 3 and discards
+   the rest. "skip 7" dismisses it. For incorrect estimates, skip the batch
+   and add corrected items manually. No name match implies ownership.
+
+## Optional Gmail setup
+
+Use a Google Cloud project with the Gmail API enabled. Configure Google
+Auth Platform for an external audience, add permitted accounts as test
+users, and create a Desktop OAuth client. See the
+[Google setup guide](https://developers.google.com/workspace/gmail/api/quickstart/python).
+Save the downloaded JSON as data/credentials.json. Never share this file.
+Optional data/owner.txt contains the name to look for in receipts.
+Credentials, tokens and SQLite records are local files, not encrypted by
+iChef. Restrict access to your Windows account. Keep the API on localhost.
+
+Run each command separately and choose the corresponding account in the
+browser. Skip the school login if administrator policy blocks it.
+
+```powershell
+.\.venv\Scripts\python.exe gmail_scan.py personal
+.\.venv\Scripts\python.exe gmail_scan.py school
+.\.venv\Scripts\python.exe gmail_scan.py scan
+```
+
+The Gmail read-only scope covers the mailbox. The scanner searches the
+last 30 days for receipt, delivery and order subjects from walmart.com
+(personal) and sayweee.com (school). Edit STORES in gmail_scan.py for
+other sender domains. Reconnect when Google expires test credentials.
+Revoke access in your Google account to disconnect.
+
+Use "please check my gmails" or POST /gmail/check anytime. GET /gmail/status
+shows the latest run. To install on a new PC, run schedule.ps1 once where
+permitted. The Windows task runs at 9 PM local time while signed in, with
+catch-up enabled, independently of the API. It queues reviews silently.
+The task returns code 1 if both accounts are disconnected or a scan failed.
+
+Only common text and HTML quantity lines are recognized. Unsupported
+messages count as unparsed. Attachments and linked receipts are skipped.
+Receipt dates fall back to the message date. Duplicate checks use message
+IDs and recognized order numbers. Partial shipments sharing one order
+number can be skipped, and separate emails without order numbers can
+produce duplicate proposals. Review before adding anything.
 
 ## Future goals
 

@@ -7,6 +7,8 @@ import re
 from typing import Annotated, Literal
 
 import httpx
+import intake
+import gmail_scan
 import kitchen as k
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field, StringConstraints
@@ -96,6 +98,26 @@ def meal(value: k.Meal, confirm: bool = False):
         return k.log_meal(db, value, confirm)
 
 
+@app.post("/gmail/check")
+def check_gmail():
+    return gmail_scan.check(DB)
+
+
+@app.get("/gmail/status")
+def gmail_status():
+    return gmail_scan.status(DB)
+
+
+@app.get("/groceries")
+def groceries():
+    return intake.pending(DB)
+
+
+@app.post("/groceries/{proposal_id}/review")
+def review(proposal_id: int, selected: list[Annotated[int, Field(strict=True, gt=0)]]):
+    return {"stock_ids": intake.review(DB, proposal_id, selected)}
+
+
 @app.post("/chat")
 def chat(conversation: Conversation):
     turns = conversation.messages
@@ -104,6 +126,15 @@ def chat(conversation: Conversation):
         for i, turn in enumerate(turns)
     ):
         raise HTTPException(422, "Alternate user and assistant turns, starting and ending with user.")
+    prompt = turns[-1].content.strip()
+    if re.fullmatch(r"(?:please[ ,]+)?check (?:my )?(?:gmails?|emails?|receipts)(?: now)?[.!?]*", prompt, re.I):
+        statuses = check_gmail()
+        result = "\n".join(f"{account}: {status}" for account, status in statuses.items())
+        result += "\n" + intake.command(DB, "review groceries")
+        return {"role": "assistant", "content": result}
+    result = intake.command(DB, prompt)
+    if result:
+        return {"role": "assistant", "content": result}
     now = datetime.now()
     question = k.meal_question(turns[-1].content, now.hour)
     if question:
