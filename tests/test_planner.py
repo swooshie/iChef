@@ -89,3 +89,28 @@ class PlannerTests(TestCase):
         self.assertEqual(slot, "dinner")
         self.assertIn("10 minutes", prompt)
         self.assertIsNone(request_for([Turn(role="user",content="I cooked dinner")]))
+
+    def test_soak_time(self):
+        self.ctx["stock"] = [stock(n) for n in ["Green moong dal","Rice","Turmeric","Oil"]]
+        answer = plan(self.ctx, "dinner", "45 minutes", Mock())
+        self.assertIn("Plan ahead", answer)
+        self.assertIn("4 hr 40 min", answer)
+        self.assertNotIn("Top pick", answer)
+        ready = plan(self.ctx, "dinner", "45 minutes, already soaked", Mock())
+        self.assertIn("Top pick", ready)
+        self.assertNotIn("4 hr", ready)
+
+    def test_frozen_wait(self):
+        self.ctx["stock"] = [stock(n) for n in ["Frozen shrimp","Broccoli","Oil"]]
+        answer = plan(self.ctx, "dinner", "30 minutes", Mock())
+        self.assertIn("thawing", answer)
+        self.assertIn("total unknown", answer)
+        self.assertNotIn("Top pick", answer)
+        self.assertIn("Top pick", plan(self.ctx,"dinner","already thawed, 30 minutes",Mock()))
+
+    def test_saved_wait(self):
+        self.ctx["recipes"] = [dict(dish="Toast pudding", ingredients=["Bread"],
+                                    advance_step="Soak bread", advance_minutes=30, cook_minutes=15)]
+        answer = plan(self.ctx, "breakfast", "20 min", Mock(return_value={"picks":[1,2,3]}))
+        self.assertIn("total 45 min", answer)
+        self.assertIn("Plan ahead - Toast pudding", answer)

@@ -22,7 +22,7 @@ recent meals, leftovers and groceries that need using soon.
 
 ## Project status
 
-Phase 4 adds pantry-checked meal recommendations to the local API.
+Phase 4 adds pantry-checked recommendations and cooking check-ins to the local API.
 Voice and the iPhone interface are planned.
 
 ## Meal suggestions
@@ -42,6 +42,36 @@ The planner retries an invalid ranking once and falls back to local ordering
 if needed. Python displays up to three choices. Planning never deducts stock.
 This validation covers the meal planner only. General chat replies are
 generated directly by the model.
+
+## Advance preparation
+
+The planner counts waiting time toward a stated time limit. Dishes that
+need more time or have an unknown advance duration can appear separately
+under "Plan ahead". The whole-moong version of khichdi budgets a four-hour
+soak plus 40 minutes of cooking. Say "already soaked" when appropriate.
+For recognized frozen proteins, check the package for thawing instructions.
+Use "already thawed" only when the ingredient is ready.
+
+Saved recipes accept optional fields such as `"advance_step": "Soak beans"`,
+`"advance_minutes": 480` and `"cook_minutes": 45`. The cook time includes
+ordinary preparation. Missing advance durations stay unknown.
+
+## Cooking check-ins
+
+Send "I made scrambled eggs" to preview a one-serving estimate. To supply
+the quantities yourself, try "I made scrambled eggs using 3 eggs".
+Use exact pantry names and the units you track. Only numbered stock can
+be deducted. Plain egg dishes start at two eggs when available.
+
+- Send the conversation history and reply "I used 3 eggs" to replace the
+  whole deduction list. Repeat any other ingredients you want to keep.
+- Reply "yes" to commit the displayed changes or "cancel" to discard them.
+  Without history, use the explicit command shown in the preview.
+- A preview expires after 30 minutes. Confirming it twice cannot deduct
+  twice. Changed stock requires a fresh preview.
+
+Check-ins log the dish and confirmed deductions. They do not infer leftovers
+or overwrite personal recipes. Use the meals and recipe endpoints for those.
 
 ## Project layout
 
