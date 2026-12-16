@@ -22,8 +22,42 @@ recent meals, leftovers and groceries that need using soon.
 
 ## Project status
 
-Phase 4 adds pantry-checked recommendations and cooking check-ins to the local API.
-Voice and the iPhone interface are planned.
+Phase 5 adds a local browser voice interface on Windows. An iPhone
+interface and background notifications are still planned.
+
+## Talk to iChef
+
+After installing the dependencies below, download the two voice models
+once and start the local server from the repository root.
+
+```powershell
+.\.venv\Scripts\python.exe -m ichef.voice.models
+.\.venv\Scripts\python.exe -m uvicorn ichef.app:app --host 127.0.0.1 --port 8015
+```
+
+Open [Kitchen talk](http://127.0.0.1:8015/voice/) in Edge or Chrome.
+
+- Tap the microphone to start and tap again to finish. Allow microphone
+  access when prompted. You can also type.
+- Enable Hands-free and say "Hey Chef, what should I cook?" Start each
+  new request with "Hey Chef". If you say the wake phrase alone, wait
+  for the reply and speak within 15 seconds. Use "Hey Chef, yes" to
+  confirm only after checking a meal preview.
+- Stop, switching tabs or hiding the window releases the microphone.
+  Return to the tab and enable Hands-free again. Speak replies controls
+  playback. New conversation clears the visible history.
+
+Hands-free mode sends speech segments, including background speech, to
+Whisper on this PC. The browser checks the transcript for the wake phrase
+before sending a request to chat. It ignores input during processing and
+playback. Recognition can mishear speech. Audio stays in memory and is
+not recorded to disk. Confirmed actions and pending previews use SQLite.
+
+The first download is about 550 MB in the ignored data/models directory.
+Recognition uses faster-whisper small.en with CPU int8. Speech uses Piper
+Lessac medium. The optional browser smoke test requires Playwright and
+Edge with the server running on port 8015. Run it with
+`./.venv/Scripts/python.exe -m tests.voice_browser` using synthetic audio.
 
 ## Meal suggestions
 
@@ -77,6 +111,7 @@ or overwrite personal recipes. Use the meals and recipe endpoints for those.
 
 - `ichef/` contains the API, kitchen memory, grocery review and shared paths.
 - `ichef/gmail/` contains the Gmail scanner and receipt parser.
+- `ichef/voice/` contains the local speech endpoints, models setup and browser page.
 - `tests/` contains the automated tests.
 - `data/` and `secret/` hold private local files and are ignored by Git.
 

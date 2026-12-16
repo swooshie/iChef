@@ -1,0 +1,52 @@
+"""Optional browser smoke test against a local iChef server with a synthetic microphone."""
+from playwright.sync_api import sync_playwright
+
+with sync_playwright() as runtime:
+    browser = runtime.chromium.launch(channel="msedge", headless=True,
+        args=["--use-fake-device-for-media-stream", "--mute-audio"])
+    page = browser.new_page(viewport={"width": 390, "height": 844})
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.add_init_script("""
+      navigator.mediaDevices.getUserMedia = async () => {
+        const bus = new AudioContext();
+        await bus.resume();
+        const stream = bus.createMediaStreamDestination();
+        window.device = stream.stream;
+        window.feed = async text => {
+          const r = await fetch("/voice/speak", {method:"POST",
+            headers:{"Content-Type":"application/json"},body:JSON.stringify({text})});
+          const node = bus.createBufferSource();
+          node.buffer = await bus.decodeAudioData(await r.arrayBuffer());
+          node.connect(stream);
+          node.start();
+        };
+        return stream.stream;
+      };
+    """)
+    page.goto("http://127.0.0.1:8015/voice/")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.locator("#hands").check()
+    page.wait_for_selector("#mic.recording")
+    with page.expect_response("**/voice/listen"):
+        page.evaluate("feed('What should I cook?')")
+    page.wait_for_function("document.querySelector('#status').textContent.startsWith('Listening for')")
+    assert not page.locator("article").count()
+    page.evaluate("feed('Hey Chef, what should I cook?')")
+    page.wait_for_selector("article.assistant", timeout=30000)
+    assert "would you prefer" in page.locator("article.assistant").inner_text()
+    page.wait_for_function("document.querySelector('#status').textContent.startsWith('Listening for')")
+    page.locator("#stop").click()
+    assert page.evaluate("device.getTracks().every(t=>t.readyState==='ended')")
+    page.locator("#sound").uncheck()
+    page.locator("#mic").click()
+    page.wait_for_selector("#mic.recording")
+    page.evaluate("feed('What should I cook?')")
+    page.wait_for_timeout(3000)
+    page.locator("#mic").click()
+    page.wait_for_function("document.querySelectorAll('article.assistant').length===2")
+    page.locator("#clear").click()
+    assert not page.locator("article").count()
+    assert not errors, errors
+    print("Passed hands-free wake, non-wake, track shutdown, tap mode and reset.")
+    browser.close()

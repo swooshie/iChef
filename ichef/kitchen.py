@@ -171,7 +171,7 @@ DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sun
 def meal_question(prompt, hour):
     if re.search(r"\b(breakfast|lunch|brunch|snacks?|dinner|supper)\b", prompt, re.I):
         return None
-    if not re.search(r"what (?:should|can|could|do) (?:i|we) (?:cook|eat|make|prepare)\b|meal ideas|(?:suggest|recommend|plan) (?:me )?(?:a )?meal\b", prompt, re.I):
+    if not re.search(r"what (?:should|shall|can|could|do) (?:i|we) (?:cook|eat|make|prepare)\b|meal ideas|(?:suggest|recommend|plan) (?:me )?(?:a )?meal\b", prompt, re.I):
         return None
     first = ("breakfast" if hour < 10 else "brunch" if hour < 12 else "lunch"
              if hour < 15 else "snacks" if hour < 18 else "dinner")
