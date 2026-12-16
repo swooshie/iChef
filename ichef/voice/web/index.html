@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>iChef | Kitchen talk</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="voice.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 22h34l-3 14q-1 5-6 5H16q-5 0-6-5zM4 22h40M11 16l26-5M20 13q-2-10 7-8 3 1 2 7M5 28H2m41 0h3"/></svg>iChef</div>
+  <button id="clear">New conversation</button>
+</header>
+<main>
+  <section class="panel">
+    <div class="tiny"><i></i> LOCAL VOICE</div>
+    <h1>Kitchen talk</h1>
+    <p id="status" role="status">Tap the mic to start.</p>
+    <div class="dial">
+      <div id="bars" aria-hidden="true"></div>
+      <button id="mic" aria-label="Start recording">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="11" y="3" width="10" height="17" rx="5"/><path d="M7 15a9 9 0 0018 0M16 24v5m-5 0h10"/></svg>
+      </button>
+    </div>
+    <div class="controls">
+      <label><input id="hands" type="checkbox"> Hands-free</label>
+      <label><input id="sound" type="checkbox" checked> Speak replies</label>
+      <button id="stop" hidden>Stop</button>
+    </div>
+    <p class="hint">In hands-free mode, say <b>"Hey Chef"</b> before each request. Keep this tab visible.</p>
+  </section>
+  <section class="talk">
+    <div id="thread" role="log" aria-live="polite"></div>
+    <div id="ideas">
+      <p>Try asking</p>
+      <button>What should I cook?</button>
+      <button>Dinner in 30 minutes</button>
+      <button>I made scrambled eggs</button>
+    </div>
+    <form><input id="text" maxlength="2000" autocomplete="off" aria-label="Message" placeholder="Type a message instead..." required><button id="send" aria-label="Send message">Send</button></form>
+    <small>Audio is processed on this PC. iChef does not save recordings.</small>
+  </section>
+</main>
+</body>
+</html>
