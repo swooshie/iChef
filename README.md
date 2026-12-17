@@ -35,7 +35,8 @@ The browser remembers your choice and respects system reduced motion settings.
 Enter sends a message and Shift+Enter starts a new line. Log a meal
 prefills a draft. New chat clears the conversation while keeping kitchen
 records. The sidebar lets you search pantry items, saved recipes and
-cooking history. Opening these read-only views stops microphone capture.
+cooking history. Opening these read-only views pauses microphone capture.
+Returning to chat resumes hands-free mode if it was enabled.
 On small screens, use the menu button to reveal the sidebar.
 
 ## Talk to iChef
@@ -53,18 +54,18 @@ Open [Kitchen chat](http://127.0.0.1:8015/voice/) in Edge or Chrome.
 - Tap the microphone to start and tap again to finish. Allow microphone
   access when prompted. You can also type.
 - Enable Hands-free and say "Hey Chef, what should I cook?"
-  After each voice reply, you have 30 seconds to start a follow-up without
-  repeating the wake phrase. During this window nearby speech can also be
-  accepted as a request. Longer turns are transcribed in parts and sent
-  as one message after a pause. Use "Hey Chef, yes" to
-  confirm only after checking a meal preview.
+  Say the wake phrase once per session. Follow-ups work after a pause,
+  a typed message or a trip to Pantry. Nearby speech can also be accepted
+  as a request until you stop, hide the tab or start a new conversation.
+  Longer turns are transcribed in parts and sent as one message after a
+  pause. Say "yes" to confirm only after checking a meal preview.
 - Stop, switching tabs or hiding the window releases the microphone.
   Return to the tab and enable Hands-free again. Speak replies controls
   playback. New conversation clears the visible history.
 
 Hands-free mode sends speech segments, including background speech, to
 Whisper on this PC. The browser checks the transcript for the wake phrase
-outside the follow-up window. It ignores input during processing and
+at the start of each session. It ignores input during processing and
 playback. Recognition can mishear speech. Audio stays in memory and is
 not recorded to disk. Confirmed actions and pending previews use SQLite.
 

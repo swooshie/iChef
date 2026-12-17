@@ -54,32 +54,46 @@ with sync_playwright() as runtime:
     page.wait_for_selector("article.assistant", timeout=30000)
     assert "would you prefer" in page.locator("article.assistant").inner_text()
     page.wait_for_function("document.querySelector('#status').textContent.startsWith('Listening for')")
-    # Start a follow-up before expiry and finish after it, crossing the PCM limit.
+    # Simulate a long pause, then a follow-up crossing the PCM limit.
     page.route("**/voice/listen", lambda route: route.fulfill(json={"text":"more"}))
     page.route("**/chat", lambda route: route.fulfill(json={"content":"Done."}))
     page.evaluate("""() => {
-        if (armedUntil <= Date.now()) throw Error("Missing follow-up window");
+        const now = Date.now;
+        Date.now = () => now()+120000;
         const frame = new Float32Array(1024).fill(.1);
-        listen(frame);
-        armedUntil = Date.now()-1;
+        listen(new Float32Array(1024));
+        Date.now = now;
         for(let i=0; i<32*ctx.sampleRate/1024; i++) listen(frame);
         frame.fill(0);
         for(let i=0; !busy && i<2*ctx.sampleRate/1024; i++) listen(frame);
     }""")
     page.wait_for_function("document.querySelectorAll('article.assistant').length===2")
     assert page.locator("article.user").last.inner_text().endswith("more more")
-    page.unroute("**/voice/listen")
-    page.unroute("**/chat")
-    page.locator("#stop").click()
-    assert page.evaluate("device.getTracks().every(t=>t.readyState==='ended')")
+    page.wait_for_function("!busy")
+    page.locator("#sound").uncheck()
+    page.locator("#text").fill("Check my pantry")
+    page.locator("#text").press("Enter")
+    page.wait_for_function("!busy && document.querySelectorAll('article.assistant').length===3")
     page.locator("#open").click()
     page.locator('[data-view="pantry"]').click()
+    assert page.evaluate("device.getTracks().every(t=>t.readyState==='ended')")
     page.locator("#filter").fill("no-matching-food-123456")
     page.wait_for_selector("text=No matches. Try a different search.")
     page.set_viewport_size({"width": 1366, "height": 768})
     for view in ("history", "recipes", "chat"):
         page.locator(f'[data-view="{view}"]').click()
-    assert page.locator("article.assistant").count() == 2
+    page.wait_for_selector("#mic.recording")
+    page.evaluate("""() => {
+        const frame = new Float32Array(1024).fill(.1);
+        for(let i=0; i<30; i++) listen(frame);
+        finish();
+    }""")
+    page.wait_for_function("!busy && document.querySelectorAll('article.assistant').length===4")
+    assert page.locator("article.user").last.inner_text().endswith("more")
+    page.unroute("**/voice/listen")
+    page.unroute("**/chat")
+    page.locator("#stop").click()
+    assert page.evaluate("!conversationActive && device.getTracks().every(t=>t.readyState==='ended')")
     page.locator("#sound").uncheck()
     page.locator("#clear").click()
     page.locator("#orb").click()

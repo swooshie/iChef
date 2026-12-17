@@ -13,8 +13,8 @@ function say(message) {
 const wake = /^hey[,.! ]+chef\b[,.!?: ]*/i;
 let ctx, worklet, stream, input, player, busy = false, opening = false;
 let meter, inputLevel = 0;
-let generation = 0, armedUntil = 0, historyTurns = [], chunks = [], speech = false, quiet = 0;
-let armedAtStart = false, segments = [], tentative = null;
+let generation = 0, conversationActive = false, historyTurns = [], chunks = [], speech = false, quiet = 0;
+let segments = [], tentative = null;
 let pending = new AbortController();
 
 for (let i = 0; i < 7; i++) {
@@ -41,7 +41,6 @@ function clearBuffer() {
   chunks = [];
   segments = [];
   tentative = null;
-  armedAtStart = false;
   speech = false;
   quiet = 0;
 }
@@ -58,13 +57,18 @@ function release() {
 }
 
 function stopAll() {
+  hands.checked = false;
+  conversationActive = false;
+  pauseCapture();
+}
+
+// Browsing kitchen records suspends capture without ending the hands-free session.
+function pauseCapture() {
   generation++;
   $("typing")?.remove();
   pending.abort();
   pending = new AbortController();
-  hands.checked = false;
   busy = opening = false;
-  armedUntil = 0;
   if (player) player.stop();
   player = null;
   release();
@@ -80,7 +84,7 @@ async function audioContext() {
 
 function ready() {
   if (stream && hands.checked) {
-    say(Date.now() < armedUntil ? "Listening for a follow-up..." : 'Listening for "Hey Chef"...');
+    say(conversationActive ? "Listening for a follow-up..." : 'Listening for "Hey Chef"...');
   } else say("Tap the mic to start.");
 }
 
@@ -130,7 +134,6 @@ function listen(samples) {
   inputLevel = Math.min(1, Math.sqrt(power)*9);
   const loud = power > .0001;
   if (loud) {
-    if (!speech) armedAtStart = Date.now() < armedUntil;
     tentative = null;
     speech = true;
     quiet = 0;
@@ -138,7 +141,6 @@ function listen(samples) {
   } else quiet += seconds;
   if (hands.checked && !speech) {
     if (chunks.length * seconds > .36) chunks.shift();
-    if (armedUntil && Date.now() >= armedUntil) { armedUntil = 0; ready(); }
     return;
   }
   const length = chunks.length * seconds;
@@ -374,7 +376,6 @@ async function run(action) {
 
 function finish() {
   const automatic = hands.checked;
-  const armed = armedAtStart;
   const parts = segments.slice();
   if (chunks.length * 1024 / ctx.sampleRate >= .12) parts.push(tentative || transcribe(chunks));
   if (!automatic) release();
@@ -388,20 +389,18 @@ function finish() {
     if (failed) throw failed.error;
     const text = results.map(part => part.text).join(" ").trim();
     if (gen !== generation || !text) return;
-    if (automatic && !armed && !wake.test(text)) return;
+    if (automatic && !conversationActive && !wake.test(text)) return;
+    if (automatic) conversationActive = true;
     const request = text.replace(wake,"").trim();
-    armedUntil = 0;
     if (!request) {
       await speak("What can I help you cook?", gen);
     } else await send(request,gen);
-    if (gen === generation && automatic) armedUntil = Date.now()+30000;
   });
 }
 
 function typed(text) {
   if (!text.trim() || busy || opening) return;
   if (!hands.checked) release();
-  armedUntil = 0;
   $("text").value = "";
   run(async gen => {
     if (sound.checked) audioContext().catch(() => {});
