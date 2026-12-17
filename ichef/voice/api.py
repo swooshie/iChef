@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from ichef.voice.models import KOKORO, STYLES, VOICE, WHISPER
-from ichef.voice.replies import spoken
+from ichef.voice.replies import phrases, spoken
 
 router = APIRouter(prefix="/voice")
 web = StaticFiles(directory=Path(__file__).parent / "web", html=True)
@@ -93,6 +93,11 @@ async def listen(request: Request):
 
 class Speech(BaseModel):
     text: str = Field(min_length=1, max_length=2000, pattern=r"\S")
+
+
+@router.post("/phrases")
+def speech_parts(speech: Speech):
+    return phrases(speech.text)
 
 
 @router.post("/speak")

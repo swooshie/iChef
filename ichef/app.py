@@ -178,7 +178,17 @@ def chat(conversation: Conversation):
         cards = []
         answer = planner.plan(context, *request, rank, skipped, cards)
         return {"role": "assistant", "content": clean(answer), "recipes": cards}
-    system = (SYSTEM + " Answer the latest question directly. Skip introductions on follow-ups."
+    # Package sizes are useful for inventory questions but can confuse recipe portions.
+    fields = {"name", "best_by"}
+    if re.search(r"\b(how many|how much|left|stock|pantry|inventory|remaining|expire\w*)\b", prompt, re.I):
+        fields.update(("amount", "unit", "description"))
+    context["stock"] = [
+        {key: value for key, value in item.items() if key in fields}
+        for item in context["stock"] if planner.usable(item, day)
+    ]
+    system = (SYSTEM + " Use only listed stock for suggestions. Never show database IDs. "
+              "Give realistic single-serving portions. Equipment availability is unknown. "
+              "Answer the latest question directly. Skip introductions on follow-ups."
               + "\nKitchen data: " + json.dumps(context, default=str))
     schema = {
         "type": "object",
@@ -206,6 +216,7 @@ def chat(conversation: Conversation):
 
 
 def clean(reply):
+    reply = re.sub(r" *\(?\bstock[_ -]?id\b\s*[:=#]?\s*\d+\)?", "", reply, flags=re.I)
     return re.sub(r"[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F\u200D\u20E3]", "", reply).strip()
 
 

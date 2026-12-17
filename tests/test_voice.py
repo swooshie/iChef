@@ -12,6 +12,10 @@ class VoiceTests(TestCase):
         self.c = self.enterContext(TestClient(app))
         self.headers = {"Content-Type": "application/octet-stream"}
 
+    def test_phrases(self):
+        reply = self.c.post("/voice/phrases", json={"text": "Allow 10 mins mins. Stir for 1 min."})
+        self.assertEqual(reply.json(), ["Allow 10 minutes.", "Stir for 1 minute."])
+
     def test_page(self):
         self.assertIn("Hands-free", self.c.get("/voice/").text)
         self.assertEqual(self.c.get("/voice/capture.js").status_code, 200)

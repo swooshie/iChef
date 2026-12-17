@@ -2,7 +2,18 @@
 import re
 
 
+def duration(match):
+    unit = {"min": "minute", "hr": "hour", "sec": "second"}[match[2].lower()]
+    return match[1] + " " + unit + ("" if match[1] == "1" else "s")
+
+
+def phrases(text):
+    # Play the first sentence while the next one renders locally.
+    return re.split(r"(?<=[.!?])\s+", spoken(text).strip())
+
+
 def spoken(text):
+    text = re.sub(r"\b(\d+)\s*(min|hr|sec)s?\b(?:\s+\2s?\b)*", duration, text, flags=re.I)
     lines = text.splitlines()
     first = next((s for s in lines if s.startswith("Top pick - ")), None)
     if first is None:
@@ -15,9 +26,6 @@ def spoken(text):
     if not dish:
         return "I've put my suggestions below."
     detail = detail.removesuffix(")")
-    detail = re.sub(r"\b(\d+) (min|hr)\b", lambda m:
-                    m[1] + (" minute" if m[2] == "min" else " hour")
-                    + ("" if m[1] == "1" else "s"), detail)
     parts = [f"I'd go with {dish}."]
     low = detail.endswith(", check low stock")
     detail = detail.removesuffix(", check low stock")
