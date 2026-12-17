@@ -26,22 +26,11 @@ with sync_playwright() as runtime:
     """)
     page.goto("http://127.0.0.1:8015/voice/")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    orb = page.locator("#orb canvas")
-    veg = page.locator("#garden .veg")
-    assert veg.count() == 6
-    initial = veg.first.bounding_box()
-    frame = orb.evaluate("c=>c.toDataURL()")
-    page.wait_for_function("first=>document.querySelector('#orb canvas').toDataURL()!==first", arg=frame)
-    assert veg.first.bounding_box() != initial
+    assert page.locator("#orb img").evaluate("img => img.naturalWidth > 0")
+    assert page.locator(".steam path").first.evaluate("p=>p.getAnimations().length === 1")
     page.emulate_media(reduced_motion="reduce", color_scheme="dark")
     page.wait_for_timeout(200)
-    stationary = veg.first.bounding_box()
-    assert all(item.bounding_box()["y"] + item.bounding_box()["height"] <
-               page.locator("#welcome h1").bounding_box()["y"] for item in veg.all())
-    frame = orb.evaluate("c=>c.toDataURL()")
-    page.wait_for_timeout(300)
-    assert frame == orb.evaluate("c=>c.toDataURL()")
-    assert veg.first.bounding_box() == stationary
+    assert page.locator(".steam path").first.evaluate("p=>!p.getAnimations().length")
     palette = "getComputedStyle(document.documentElement).colorScheme"
     assert page.evaluate(palette) == "dark"
     page.locator("#open").click()
@@ -91,6 +80,26 @@ with sync_playwright() as runtime:
     page.locator("#text").press("Enter")
     page.wait_for_selector("article.assistant")
     assert "would you prefer" in page.locator("article.assistant").inner_text()
+    page.locator("#clear").click()
+    page.evaluate("""() => {
+        const post = window.fetch;
+        window.fetch = async (...args) => {
+            if(args[0]==='/chat') await new Promise(resolve=>setTimeout(resolve,850));
+            return post(...args);
+        };
+    }""")
+    page.locator("#text").fill("I made curry. What should I cook on the side?")
+    page.locator("#text").press("Enter")
+    page.wait_for_selector("#typing")
+    page.wait_for_selector(".dish button")
+    assert not page.locator("#typing").count()
+    for trigger in page.locator(".dish button").all():
+        trigger.click()
+        assert trigger.get_attribute("aria-expanded") == "true"
+        panel = page.locator("#" + trigger.get_attribute("aria-controls"))
+        assert panel.locator("li").count() > 0
+        trigger.click()
+        assert trigger.get_attribute("aria-expanded") == "false"
     assert not errors, errors
     print("Passed hands-free wake, non-wake, track shutdown, tap mode and reset.")
     browser.close()
