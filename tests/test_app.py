@@ -40,6 +40,28 @@ class ChatTests(TestCase):
             self.assertEqual(self.send(*turns).status_code, 422)
         self.post.assert_not_called()
 
+    def test_side_request_after_greeting(self):
+        self.client.request("POST", "/stock", json={"name":"Rice", "kind":"grocery"})
+        for prompt in ("So, I just made a curry, so do you have anything that I can cook in the side?",
+                       "I just made curry. What can I cook on the side?", "What pairs well with curry?"):
+            answer = self.send({"role":"user","content":"Hey"}, {"role":"assistant","content":"Hi!"},
+                               {"role":"user","content":prompt}).json()
+            self.assertIn("Steamed rice", answer["content"])
+            self.assertTrue(answer["recipes"][0]["steps"])
+        self.post.assert_not_called()
+        self.assertEqual(self.client.get("/kitchen").json()["history"], [])
+
+    def test_repeat_retry(self):
+        with patch.object(app, "generate", side_effect=[{"answer":"Hi!"},{"answer":"Use rice."}]):
+            answer = self.send(self.turn, {"role":"assistant","content":"Hi!"},
+                               {"role":"user","content":"Any ideas?"}).json()
+        self.assertEqual(answer["content"], "Use rice.")
+
+    def test_no_imaginary_writes(self):
+        with patch.object(app, "generate", return_value={"answer":"Stock updated!"}):
+            answer = self.send({"role":"user","content":"I ate fruit."}).json()
+        self.assertIn("haven't changed", answer["content"])
+
     def test_offline(self):
         self.post.side_effect = httpx.ConnectError("offline")
         self.assertEqual(self.send(self.turn).status_code, 503)
