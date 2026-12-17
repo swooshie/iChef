@@ -27,13 +27,21 @@ with sync_playwright() as runtime:
     page.goto("http://127.0.0.1:8015/voice/")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     orb = page.locator("#orb canvas")
+    veg = page.locator("#garden .veg")
+    assert veg.count() == 6
+    initial = veg.first.bounding_box()
     frame = orb.evaluate("c=>c.toDataURL()")
     page.wait_for_function("first=>document.querySelector('#orb canvas').toDataURL()!==first", arg=frame)
+    assert veg.first.bounding_box() != initial
     page.emulate_media(reduced_motion="reduce", color_scheme="dark")
     page.wait_for_timeout(200)
+    stationary = veg.first.bounding_box()
+    assert all(item.bounding_box()["y"] + item.bounding_box()["height"] <
+               page.locator("#welcome h1").bounding_box()["y"] for item in veg.all())
     frame = orb.evaluate("c=>c.toDataURL()")
     page.wait_for_timeout(300)
     assert frame == orb.evaluate("c=>c.toDataURL()")
+    assert veg.first.bounding_box() == stationary
     palette = "getComputedStyle(document.documentElement).colorScheme"
     assert page.evaluate(palette) == "dark"
     page.locator("#open").click()

@@ -5,6 +5,21 @@
   const mini = document.querySelector("#mic canvas").getContext("2d");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   const samples = new Float32Array(512);
+  const vegetables = [...document.querySelectorAll("#garden .veg")];
+  let orbit = .18;
+  function revolve(angle) {
+    vegetables.forEach((veg,i) => {
+      const tilt = (i < 3 ? 23 : -23) * Math.PI / 180;
+      const a = angle + (i % 3) * tau / 3 + (i < 3 ? 0 : tau / 8);
+      const depth = Math.sin(a);
+      const x = 190 * Math.cos(a), y = 95 * depth;
+      veg.style.left = (50 + (x*Math.cos(tilt)-y*Math.sin(tilt))/4.5) + "%";
+      veg.style.top = (50 + (x*Math.sin(tilt)+y*Math.cos(tilt))/2.9) + "%";
+      veg.style.zIndex = depth > 0 ? 2 : 0;
+      veg.style.transform = "translate(-50%,-50%) rotate(" + (16*Math.cos(a+i)) +
+        "deg) scale(" + (1 + depth*.14) + ")";
+    });
+  }
   const tau = Math.PI * 2;
   let last = 0, phase = 0, level = 0, previous = "";
   function volume() {
@@ -62,10 +77,14 @@
     const mode=document.body.dataset.mode||"idle";
     const idle=mode==="idle";
     if(document.hidden || $("chat").hidden || (mode===previous &&
-      (reduce.matches || now-last < (idle?70:32))))return;
+      (reduce.matches || now-last < 30)))return;
     const delta=Math.min(80,now-last)/1000;
     previous=mode;last=now;
     level+=(volume()-level)*.36;
+    if (!$("welcome").hidden) {
+      orbit += delta*tau/24;
+      revolve(reduce.matches ? .18 : orbit);
+    }
     phase+=delta*(idle ? .36 : mode==="thinking" ? 2.6 : 1.1+level*3);
     draw(reduce.matches?0:phase,reduce.matches?0:level);
     document.documentElement.style.setProperty("--pulse",reduce.matches?1:1+level*.14);

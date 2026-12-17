@@ -57,10 +57,22 @@
   <section id="chat">
     <div id="thread" role="log" aria-live="polite"></div>
     <div id="welcome">
-      <button id="orb" aria-label="Talk to iChef" title="Talk to iChef">
+      <div id="garden">
+        <svg class="paths" viewBox="-225 -145 450 290" aria-hidden="true">
+          <ellipse rx="190" ry="95" transform="rotate(23)"/>
+          <ellipse rx="190" ry="95" transform="rotate(-23)"/>
+        </svg>
+        <svg class="veg" aria-hidden="true"><use href="produce.svg#tomato"/></svg>
+        <svg class="veg" aria-hidden="true"><use href="produce.svg#broccoli"/></svg>
+        <svg class="veg" aria-hidden="true"><use href="produce.svg#carrot"/></svg>
+        <svg class="veg" aria-hidden="true"><use href="produce.svg#mushroom"/></svg>
+        <svg class="veg" aria-hidden="true"><use href="produce.svg#chili"/></svg>
+        <svg class="veg" aria-hidden="true"><use href="produce.svg#onion"/></svg>
+        <button id="orb" aria-label="Talk to iChef" title="Talk to iChef">
         <canvas width="420" height="420" aria-hidden="true"></canvas>
         <svg><use href="#microphone"/></svg>
-      </button>
+        </button>
+      </div>
       <h1>What's cooking?</h1>
       <p>Tap to talk or type a message below.</p>
     </div>
