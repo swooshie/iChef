@@ -53,7 +53,7 @@
   }
   function show(next) {
     menu(false);
-    if (next!=="chat") stopAll();
+    if (next!=="chat" && view==="chat") pauseCapture();
     view=next;
     for (const button of buttons) {
       if (button.dataset.view===view) button.setAttribute("aria-current","page");
@@ -62,6 +62,7 @@
     $("section").textContent=$("heading").textContent=labels[view];
     $("chat").hidden=view!=="chat";
     $("library").hidden=view==="chat";
+    if (view==="chat" && hands.checked && !document.hidden) start();
     document.querySelectorAll("header label").forEach(label=>label.hidden=view!=="chat");
     $("filter").value=""; $("rows").textContent="Loading..."; records=[];
     $("library").scrollTop=0;
