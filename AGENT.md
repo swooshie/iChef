@@ -24,6 +24,12 @@
 - Keep credentials, receipts, personal identifiers, audio and pantry data
   out of Git and worklogs. Use fictional examples for tests.
 
+## Private review files
+
+Save screenshots and review images in `.notes/screenshots/`. Keep audio
+samples, videos and other review artifacts in `.notes/previews/`.
+Keep both folders local and ignored by Git. Leave runtime assets in the app.
+
 ## Worklog
 
 Append to `.notes/worklog/YYYY-MM-DD.md` for each work session.
