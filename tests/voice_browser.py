@@ -92,7 +92,15 @@ with sync_playwright() as runtime:
     assert page.locator("article.user").last.inner_text().endswith("more")
     page.unroute("**/voice/listen")
     page.unroute("**/chat")
-    page.locator("#stop").click()
+    page.route("**/voice/listen", lambda route: route.fulfill(json={"text":"Bye, Chef!"}))
+    page.evaluate("""() => {
+        const frame = new Float32Array(1024).fill(.1);
+        for(let i=0; i<30; i++) listen(frame);
+        finish();
+    }""")
+    page.wait_for_function("!hands.checked && !busy && !stream && !historyTurns.length")
+    assert "Bye!" in page.locator("article.assistant").last.inner_text()
+    page.unroute("**/voice/listen")
     assert page.evaluate("!conversationActive && device.getTracks().every(t=>t.readyState==='ended')")
     page.locator("#sound").uncheck()
     page.locator("#clear").click()

@@ -39,6 +39,8 @@ def timing(item):
 
 # Times are rough estimates for one serving. Water is the only implicit ingredient.
 MENU = (
+    ("breakfast brunch", 10, "Warm oatmeal", "oats"),
+    ("breakfast brunch", 5, "Overnight oats", "oats|milk"),
     ("side", 20, "Steamed rice", "rice"),
     ("side", 10, "Cumin carrot salad", "carrots|cumin powder|oil"),
     ("breakfast brunch snacks side", 8, "Butter toast", "bread|butter"),
@@ -192,7 +194,9 @@ def candidates(ctx, slot, prompt, later=None):
             step, recipe.get("advance_minutes"))
     for slots, minutes, dish, ingredients in MENU:
         if slot in slots.split():
-            if dish == "Moong dal khichdi" and not re.search(r"\b(?:already|pre[- ]?)\s*soaked\b", prompt):
+            if dish == "Overnight oats":
+                add(dish, ingredients.split("|"), minutes, "pantry", "Refrigerate overnight", 480)
+            elif dish == "Moong dal khichdi" and not re.search(r"\b(?:already|pre[- ]?)\s*soaked\b", prompt):
                 add(dish, ingredients.split("|"), minutes, "pantry", "Soak whole green moong for this version", 240)
             else:
                 add(dish, ingredients.split("|"), minutes, "pantry")

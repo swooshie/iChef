@@ -2,7 +2,7 @@
 (() => {
   let view = "chat", records = [], serial = 0;
   const buttons = [...document.querySelectorAll("nav button")];
-  const labels = {pantry:"Pantry",recipes:"Recipes",history:"Cooking history",chat:"Kitchen chat"};
+  const labels = {brief:"Daily briefing",pantry:"Pantry",recipes:"Recipes",history:"Cooking history",chat:"Kitchen chat"};
   const empty = {
     pantry:"Tell iChef what you brought home to start your pantry.",
     recipes:"No saved recipes yet. Your saved recipes will appear here.",
@@ -30,6 +30,13 @@
   async function load() {
     const id=++serial;
     try {
+      if (view==="brief") {
+        const res=await fetch("/briefings",{cache:"no-store"});
+        if (!res.ok) throw Error();
+        const plans=await res.json();
+        if(id===serial) displayBriefings(plans);
+        return;
+      }
       const response=await fetch("/kitchen",{cache:"no-store"});
       if (!response.ok) throw Error();
       const state=await response.json();
@@ -48,13 +55,19 @@
       }
       draw();
     } catch {
-      if (id===serial && view!=="chat") $("rows").textContent="Could not load kitchen data. Select this view again to retry.";
+      if (id===serial && view!=="chat") $(view==="brief"?"plans":"rows").textContent="Could not load kitchen data. Select this view again to retry.";
     }
   }
   function show(next) {
     menu(false);
     if (next!=="chat" && view==="chat") pauseCapture();
     view=next;
+    $("briefing").hidden=view!=="brief";
+    $("filter").hidden=$("rows").hidden=view==="brief";
+    if(view==="brief") {
+      $("plans").textContent="Checking your kitchen...";
+      configureAlerts();
+    } else if(location.hash) history.replaceState(null,"",location.pathname);
     for (const button of buttons) {
       if (button.dataset.view===view) button.setAttribute("aria-current","page");
       else button.removeAttribute("aria-current");
@@ -79,5 +92,13 @@
   window.addEventListener("focus",load);
   new MutationObserver(()=>{if(view==="chat" && $("thread").lastChild?.className==="assistant")load();})
     .observe($("thread"),{childList:true});
-  load();
+  function openBrief(hash) {
+    if (!["#today","#tomorrow"].includes(hash)) return;
+    history.replaceState(null,"",hash);
+    show("brief");
+  }
+  navigator.serviceWorker?.addEventListener("message",event=>openBrief(event.data));
+  window.addEventListener("hashchange",()=>openBrief(location.hash));
+  if (["#today","#tomorrow"].includes(location.hash)) openBrief(location.hash);
+  else load();
 })();

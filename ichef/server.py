@@ -34,7 +34,7 @@ async def kitchen(scope, receive, send):
         response = PlainTextResponse("Private kitchen", status_code=403)
     elif path == "/":
         response = RedirectResponse("/voice/")
-    elif path in ("/chat", "/kitchen") or path.startswith("/voice/"):
+    elif path in ("/chat", "/kitchen", "/briefings", "/push/key", "/push/device") or path.startswith("/voice/"):
         return await app(scope, receive, send)
     else:
         response = PlainTextResponse("Not available on mobile", status_code=404)

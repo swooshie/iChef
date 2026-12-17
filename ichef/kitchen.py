@@ -92,6 +92,9 @@ def kitchen(path):
     with closing(sqlite3.connect(path)) as db, db:
         db.executescript("""
             CREATE TABLE IF NOT EXISTS profile (id INTEGER PRIMARY KEY, body TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS routine_events (day TEXT, kind TEXT, value TEXT, PRIMARY KEY(day,kind));
+            CREATE TABLE IF NOT EXISTS meal_choices (day TEXT, slot TEXT, dish TEXT, PRIMARY KEY(day,slot));
+            CREATE TABLE IF NOT EXISTS push_devices (endpoint TEXT PRIMARY KEY, body TEXT, last_sent TEXT DEFAULT '');
             CREATE TABLE IF NOT EXISTS stock (id INTEGER PRIMARY KEY AUTOINCREMENT, body TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS recipes (dish TEXT PRIMARY KEY, body TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS meals (id INTEGER PRIMARY KEY, logged TEXT, body TEXT NOT NULL);

@@ -22,8 +22,31 @@ recent meals, leftovers and groceries that need using soon.
 
 ## Project status
 
-Phase 7 adds private iPhone access to the Windows kitchen. Phase 8 covers
-daily planning and notifications.
+Phase 8 adds daily planning and optional iPhone reminders.
+
+## Daily briefing
+
+Open Daily briefing to see today's meals or tomorrow's breakfast. The
+evening view highlights advance prep. Tap a dish for its steps. Picking
+a suggestion in chat ("I'm going to make the butter toast") saves the
+choice for that date without logging a meal or deducting ingredients.
+If a key ingredient runs out, the live briefing only shows available options.
+
+Confirmed cooking history helps rank dishes by time of day. A clear cue
+such as "I'm working from home tomorrow" stores a dated category locally.
+Repeated weekday cues from the prior eight weeks inform estimates. Explicit
+plans take priority. iChef does not access your work calendar.
+
+Run `./briefings.ps1` once in PowerShell to register daily Windows tasks
+for 6 AM and 8 PM local time. Keep Windows signed in and the PC awake
+and online. After a missed start, tasks skip alerts three hours or more late.
+The app builds each briefing when opened, even without alerts.
+
+On iOS 16.4 or later, open iChef from the Home Screen, select Daily briefing,
+tap Enable iPhone alerts and allow notifications. The alert is generic.
+Apple handles delivery. Only the morning/evening indicator is in the
+encrypted payload. The subscription and signing key stay in ignored local
+storage. Turn off alerts in the same panel to remove the device.
 
 ## Private iPhone access
 
@@ -46,7 +69,7 @@ use the same local kitchen. There is no offline copy on the phone.
 Only proxy the guarded loopback port 8016 using Tailscale Serve. Never
 publish the desktop port 8015 or use Funnel. Serve supplies the identity
 header. The mobile listener checks it against the account in the ignored
-`data/tailscale.json` and only routes the chat, kitchen and voice paths.
+`data/tailscale.json` and only routes chat, kitchen, voice, briefings and push setup.
 All personal devices signed into that account can use chat, including
 pantry updates. Keep the Windows account and local machine trusted.
 
@@ -89,6 +112,8 @@ Open [Kitchen chat](http://127.0.0.1:8015/voice/) in Edge or Chrome.
   as a request until you stop, hide the tab or start a new conversation.
   Longer turns are transcribed in parts and sent as one message after a
   pause. Say "yes" to confirm only after checking a meal preview.
+- Say "Bye Chef" or "stop listening" to end the conversation and release
+  the mic. The transcript stays visible until New chat.
 - Stop, switching tabs or hiding the window releases the microphone.
   Return to the tab and enable Hands-free again. Speak replies controls
   playback. New conversation clears the visible history.

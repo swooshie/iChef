@@ -10,7 +10,7 @@ import httpx
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field, StringConstraints
 
-from ichef import checkin, intake, kitchen as k, planner
+from ichef import briefing, checkin, intake, kitchen as k, notifications, planner
 from ichef.gmail import gmail_scan
 from ichef.paths import DB
 from ichef.voice import api as voice
@@ -58,6 +58,30 @@ def model_name():
 @app.get("/")
 def home():
     return {"app": "iChef", "model": model_name(), "try_chat": "/docs", "voice": "/voice/"}
+
+
+@app.get("/briefings")
+def daily():
+    with k.kitchen(DB) as db:
+        return briefing.briefings(db, date.today())
+
+
+@app.get("/push/key")
+def push_key():
+    with k.kitchen(DB):
+        return {"key": notifications.public_key()}
+
+
+@app.post("/push/device")
+def push_device(device: notifications.Device, remove: bool = False):
+    with k.kitchen(DB) as db:
+        if remove:
+            db.execute("DELETE FROM push_devices WHERE endpoint=?", (device.endpoint,))
+        else:
+            db.execute("INSERT INTO push_devices(endpoint,body) VALUES (?,?) "
+                       "ON CONFLICT(endpoint) DO UPDATE SET body=excluded.body",
+                       (device.endpoint, device.model_dump_json()))
+    return {"enabled": not remove}
 
 
 @app.get("/kitchen")
@@ -151,6 +175,11 @@ def chat(conversation: Conversation):
     if result:
         return {"role": "assistant", "content": result}
     now = datetime.now()
+    with k.kitchen(DB) as db:
+        signal = briefing.observe(db, prompt, now.date())
+    if signal and not re.search(r"\b(cook|meal|eat|make|suggest|breakfast|lunch|dinner|made|cooked)\b", prompt, re.I):
+        when = "today" if signal[1] == now.date() else "tomorrow"
+        return {"role":"assistant", "content":f"I'll plan around {signal[0]} for {when}."}
     pairing = planner.SIDE.search(prompt)
     prior = turns[-2].meal_context if len(turns) >= 3 else None
     more = prior if prior and planner.MORE.search(prompt) else None
@@ -167,7 +196,12 @@ def chat(conversation: Conversation):
                 day += timedelta(days=1)
             break
     with k.kitchen(DB) as db:
+        if len(turns) >= 3:
+            choice = briefing.choose(db, prompt, turns[-2], day, now.date())
+            if choice:
+                return {"role":"assistant", "content":choice}
         context = k.snapshot(db, day, for_chat=True)
+        context["routine"] = briefing.routine(db, day, context["routine"])
     def estimate(system, dish, schema):
         return generate(system, [Turn(role="user", content=dish)], schema)
     response = None if pairing else checkin.handle(DB, turns, context, estimate)
@@ -209,6 +243,7 @@ def chat(conversation: Conversation):
         for item in context["stock"] if planner.usable(item, day)
     ]
     system = (SYSTEM + " Use only listed stock for suggestions. Never show database IDs. "
+              "When someone picks a dish, acknowledge it briefly. Never repeat the previous menu. "
               "Give realistic single-serving portions. Equipment availability is unknown. "
               "Answer the latest question directly. Skip introductions on follow-ups."
               + "\nKitchen data: " + json.dumps(context, default=str))
