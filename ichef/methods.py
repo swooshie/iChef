@@ -1,5 +1,11 @@
 """Short cooking guides for the planner's starter menu. Quantities are suggestions."""
 STEPS = {
+    "Warm oatmeal": (
+        "Use the water ratio and cooking time on your oats package. Steel-cut oats may take longer.",
+        "Cook one serving, stirring until creamy. Add a splash of water to loosen if needed."),
+    "Overnight oats": (
+        "Use rolled oats suitable for overnight soaking. Mix half a cup with half a cup of milk in a jar.",
+        "Cover and refrigerate overnight. Stir in the morning and thin with milk if needed."),
     "Chocolate banana shake": (
         "Peel and slice a banana.", "Blend with a cup of cold chocolate milk until smooth."),
     "Nutella banana toast": (

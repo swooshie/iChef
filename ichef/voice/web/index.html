@@ -14,6 +14,7 @@
 <script src="theme.js"></script>
 <link rel="stylesheet" href="style.css">
 <script defer src="voice.js"></script>
+<script defer src="briefing.js"></script>
 <script defer src="steam.js"></script>
 <script defer src="kitchen.js"></script>
 </head>
@@ -38,6 +39,7 @@
   <button id="clear"><svg><use href="#plus"/></svg>New chat</button>
   <nav aria-label="My kitchen">
     <button data-view="chat" aria-current="page"><svg><use href="#bubble"/></svg>Kitchen chat</button>
+    <button data-view="brief"><svg><use href="#time"/></svg>Daily briefing</button>
     <button data-view="pantry"><svg><use href="#basket"/></svg>Pantry<span id="count"></span></button>
     <button data-view="recipes"><svg><use href="#book"/></svg>Recipes</button>
     <button data-view="history"><svg><use href="#clock"/></svg>Cooking history</button>
@@ -95,6 +97,13 @@
   </section>
   <section id="library" hidden>
     <h1 id="heading"></h1>
+    <div id="briefing" hidden>
+      <div id="plans"></div>
+      <div class="alertBox">
+        <small id="alertStatus" role="status"></small>
+        <button id="alerts" disabled>Enable iPhone alerts</button>
+      </div>
+    </div>
     <input id="filter" type="search" placeholder="Search..." aria-label="Search kitchen">
     <div id="rows"></div>
   </section>

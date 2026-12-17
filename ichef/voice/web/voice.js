@@ -262,7 +262,7 @@ function recipeBlock(block, label, recipe) {
     trigger.setAttribute("aria-expanded",String(open));
     panel.inert = !open;
     if (open) {
-      const thread = $("thread");
+      const thread = block.closest("#library") || $("thread");
       const gap = block.getBoundingClientRect().top - thread.getBoundingClientRect().top;
       const overflow = gap + trigger.offsetHeight + inside.scrollHeight - thread.clientHeight;
       if (overflow > 0 || gap < 0) thread.scrollBy({top:gap-8});
@@ -270,7 +270,8 @@ function recipeBlock(block, label, recipe) {
   };
   panel.addEventListener("transitionend", e => {
     if (e.propertyName==="grid-template-rows" && !panel.inert && document.activeElement===trigger) {
-      block.scrollIntoView({block:block.offsetHeight > $("thread").clientHeight ? "start" : "nearest"});
+      const parent = block.closest("#library") || $("thread");
+      block.scrollIntoView({block:block.offsetHeight > parent.clientHeight ? "start" : "nearest"});
     }
   });
 }
@@ -338,8 +339,19 @@ async function speak(text, gen) {
   await new Promise(resolve => setTimeout(resolve, 150));
 }
 
+function farewell(text) {
+  const words = text.toLowerCase().replace(/[.,!?\s]+/g," ").trim();
+  return /^(?:(?:ok|okay|thanks|thank you) )*(?:bye(?: bye)?|good ?bye|see you(?: later)?|stop listening|end (?:the )?chat)(?: (?:i ?chef|chef))?(?: please)?$/.test(words);
+}
+
 async function send(text, gen) {
   add("user",text);
+  if (farewell(text)) {
+    stopAll();
+    historyTurns = [];
+    add("assistant","Bye! Talk to you later :)");
+    return;
+  }
   say("Thinking...");
   thinking();
   const messages = [...historyTurns.slice(-8), {role:"user",content:text}];
@@ -395,7 +407,7 @@ function finish() {
     if (failed) throw failed.error;
     const text = results.map(part => part.text).join(" ").trim();
     if (gen !== generation || !text) return;
-    if (automatic && !conversationActive && !wake.test(text)) return;
+    if (automatic && !conversationActive && !wake.test(text) && !farewell(text)) return;
     if (automatic) conversationActive = true;
     const request = text.replace(wake,"").trim();
     if (!request) {
