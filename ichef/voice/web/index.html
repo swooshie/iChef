@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>iChef | Kitchen chat</title>
 <link rel="icon" href="icon.svg">
+<script src="theme.js"></script>
 <link rel="stylesheet" href="style.css">
 <script defer src="voice.js"></script>
 <script defer src="orb.js"></script>
@@ -35,6 +36,14 @@
     <button data-view="recipes"><svg><use href="#book"/></svg>Recipes</button>
     <button data-view="history"><svg><use href="#clock"/></svg>Cooking history</button>
   </nav>
+  <fieldset id="appearance">
+    <legend>Appearance</legend>
+    <div>
+      <label><input type="radio" name="theme" value="light">Light</label>
+      <label><input type="radio" name="theme" value="dark">Dark</label>
+      <label><input type="radio" name="theme" value="system" checked>System</label>
+    </div>
+  </fieldset>
   <div class="bottom"><span class="led"></span><div><b>Local kitchen</b><small>Running on this PC</small></div></div>
 </aside>
 <button id="shade" hidden aria-label="Close navigation"></button>
