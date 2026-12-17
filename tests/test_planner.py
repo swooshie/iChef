@@ -13,6 +13,13 @@ def stock(name, **changes):
 
 
 class PlannerTests(TestCase):
+    def test_desserts(self):
+        for text in ("Dessert?", "What should I make for dessert?", "Something sweet"):
+            self.assertEqual(request_for([Turn(role="user", content=text)])[0], "dessert")
+        self.ctx["stock"].extend([stock("Banana"), stock("Chocolate milk", description="unconfirmed"),
+                                  stock("Curry", kind="leftover")])
+        self.assertEqual([o.dish for o in candidates(self.ctx, "dessert", "")], ["Banana milkshake"])
+
     def test_menu_methods(self):
         from ichef.methods import STEPS
         from ichef.planner import MENU

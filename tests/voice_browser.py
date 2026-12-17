@@ -29,7 +29,7 @@ with sync_playwright() as runtime:
     assert page.locator("#orb img").evaluate("img => img.naturalWidth > 0")
     assert page.locator(".steam path").first.evaluate("p=>p.getAnimations().length === 1")
     page.emulate_media(reduced_motion="reduce", color_scheme="dark")
-    page.wait_for_timeout(200)
+    page.wait_for_function("document.documentElement.dataset.theme === 'dark'")
     assert page.locator(".steam path").first.evaluate("p=>!p.getAnimations().length")
     palette = "getComputedStyle(document.documentElement).colorScheme"
     assert page.evaluate(palette) == "dark"
@@ -54,6 +54,22 @@ with sync_playwright() as runtime:
     page.wait_for_selector("article.assistant", timeout=30000)
     assert "would you prefer" in page.locator("article.assistant").inner_text()
     page.wait_for_function("document.querySelector('#status').textContent.startsWith('Listening for')")
+    # Start a follow-up before expiry and finish after it, crossing the PCM limit.
+    page.route("**/voice/listen", lambda route: route.fulfill(json={"text":"more"}))
+    page.route("**/chat", lambda route: route.fulfill(json={"content":"Done."}))
+    page.evaluate("""() => {
+        if (armedUntil <= Date.now()) throw Error("Missing follow-up window");
+        const frame = new Float32Array(1024).fill(.1);
+        listen(frame);
+        armedUntil = Date.now()-1;
+        for(let i=0; i<32*ctx.sampleRate/1024; i++) listen(frame);
+        frame.fill(0);
+        for(let i=0; !busy && i<2*ctx.sampleRate/1024; i++) listen(frame);
+    }""")
+    page.wait_for_function("document.querySelectorAll('article.assistant').length===2")
+    assert page.locator("article.user").last.inner_text().endswith("more more")
+    page.unroute("**/voice/listen")
+    page.unroute("**/chat")
     page.locator("#stop").click()
     assert page.evaluate("device.getTracks().every(t=>t.readyState==='ended')")
     page.locator("#open").click()
@@ -63,7 +79,7 @@ with sync_playwright() as runtime:
     page.set_viewport_size({"width": 1366, "height": 768})
     for view in ("history", "recipes", "chat"):
         page.locator(f'[data-view="{view}"]').click()
-    assert page.locator("article.assistant").count() == 1
+    assert page.locator("article.assistant").count() == 2
     page.locator("#sound").uncheck()
     page.locator("#clear").click()
     page.locator("#orb").click()

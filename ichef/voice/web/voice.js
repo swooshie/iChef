@@ -14,6 +14,7 @@ const wake = /^hey[,.! ]+chef\b[,.!?: ]*/i;
 let ctx, worklet, stream, input, player, busy = false, opening = false;
 let meter, inputLevel = 0;
 let generation = 0, armedUntil = 0, historyTurns = [], chunks = [], speech = false, quiet = 0;
+let armedAtStart = false, segments = [], tentative = null;
 let pending = new AbortController();
 
 for (let i = 0; i < 7; i++) {
@@ -38,6 +39,9 @@ function render() {
 function clearBuffer() {
   inputLevel = 0;
   chunks = [];
+  segments = [];
+  tentative = null;
+  armedAtStart = false;
   speech = false;
   quiet = 0;
 }
@@ -76,7 +80,7 @@ async function audioContext() {
 
 function ready() {
   if (stream && hands.checked) {
-    say(Date.now() < armedUntil ? "Listening for your question..." : 'Listening for "Hey Chef"...');
+    say(Date.now() < armedUntil ? "Listening for a follow-up..." : 'Listening for "Hey Chef"...');
   } else say("Tap the mic to start.");
 }
 
@@ -126,6 +130,8 @@ function listen(samples) {
   inputLevel = Math.min(1, Math.sqrt(power)*9);
   const loud = power > .0001;
   if (loud) {
+    if (!speech) armedAtStart = Date.now() < armedUntil;
+    tentative = null;
     speech = true;
     quiet = 0;
     say("Listening...");
@@ -135,7 +141,28 @@ function listen(samples) {
     if (armedUntil && Date.now() >= armedUntil) { armedUntil = 0; ready(); }
     return;
   }
-  if (chunks.length * seconds >= 29 || (hands.checked && speech && quiet >= .72)) finish();
+  const length = chunks.length * seconds;
+  // Keep capturing during recognition. Prefer a short pause for segment boundaries.
+  if (length >= 27 || (length >= 18 && quiet >= .18 && quiet < .5)) {
+    segments.push(tentative || transcribe(chunks));
+    chunks = [];
+    tentative = null;
+  }
+  if (hands.checked && speech) {
+    if (quiet >= 1.2) finish();
+    else if (quiet >= .5 && length >= .5 && chunks.length && !tentative) {
+      say("Transcribing locally...");
+      tentative = transcribe(chunks);
+    }
+  }
+}
+
+async function transcribe(frames) {
+  try {
+    return await (await post("/voice/listen", pcm(frames, ctx.sampleRate), true)).json();
+  } catch (error) {
+    return {error};
+  }
 }
 
 function pcm(frames, rate) {
@@ -277,20 +304,33 @@ async function speak(text, gen) {
   const spoken = text.replace(/Meal #[a-f0-9]{8} - /i, "Meal. ")
     .replace(/Reply 'confirm meal [a-f0-9]{8}'[\s\S]*/i,"Say yes to confirm or cancel to discard.")
     .slice(0,1900);
-  const r = await post("/voice/speak", {text:spoken});
-  const buffer = await ctx.decodeAudioData(await r.arrayBuffer());
+  const parts = await (await post("/voice/phrases", {text:spoken})).json();
+  async function prepare(text) {
+    try {
+      const response = await post("/voice/speak", {text});
+      return {buffer:await ctx.decodeAudioData(await response.arrayBuffer())};
+    } catch (error) { return {error}; }
+  }
   if (gen !== generation || !sound.checked) return;
-  player = ctx.createBufferSource();
-  player.buffer = buffer;
-  meter = ctx.createAnalyser();
-  meter.fftSize = 512;
-  player.connect(meter).connect(ctx.destination);
-  say("Speaking...");
-  render();
-  await new Promise(resolve => { player.onended = resolve; player.start(); });
-  if (gen !== generation) return;
-  player = null;
-  await new Promise(resolve => setTimeout(resolve, 350));
+  let next = prepare(parts[0]);
+  for (let i=0; i<parts.length; i++) {
+    const {buffer,error} = await next;
+    if (gen !== generation || !sound.checked) return;
+    if (error) throw error;
+    player = ctx.createBufferSource();
+    player.buffer = buffer;
+    meter = ctx.createAnalyser();
+    meter.fftSize = 512;
+    player.connect(meter).connect(ctx.destination);
+    say("Speaking...");
+    render();
+    const done = new Promise(resolve => { player.onended = resolve; player.start(); });
+    if (i+1 < parts.length) next = prepare(parts[i+1]);
+    await done;
+    if (gen !== generation) return;
+    player = null;
+  }
+  await new Promise(resolve => setTimeout(resolve, 150));
 }
 
 async function send(text, gen) {
@@ -336,23 +376,27 @@ async function run(action) {
 
 function finish() {
   const automatic = hands.checked;
-  const frames = chunks;
+  const armed = armedAtStart;
+  const parts = segments.slice();
+  if (chunks.length * 1024 / ctx.sampleRate >= .12) parts.push(tentative || transcribe(chunks));
   if (!automatic) release();
-  if (!frames.length || frames.length * 1024 / ctx.sampleRate < .12) {
+  if (!parts.length) {
     clearBuffer(); render(); ready(); return;
   }
-  const armed = Date.now() < armedUntil;
   run(async gen => {
     say("Transcribing locally...");
-    const {text} = await (await post("/voice/listen", pcm(frames, ctx.sampleRate), true)).json();
+    const results = await Promise.all(parts);
+    const failed = results.find(part => part.error);
+    if (failed) throw failed.error;
+    const text = results.map(part => part.text).join(" ").trim();
     if (gen !== generation || !text) return;
     if (automatic && !armed && !wake.test(text)) return;
     const request = text.replace(wake,"").trim();
     armedUntil = 0;
     if (!request) {
       await speak("What can I help you cook?", gen);
-      if (gen === generation && automatic) armedUntil = Date.now()+15000;
     } else await send(request,gen);
+    if (gen === generation && automatic) armedUntil = Date.now()+30000;
   });
 }
 

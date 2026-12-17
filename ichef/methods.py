@@ -1,5 +1,9 @@
 """Short cooking guides for the planner's starter menu. Quantities are suggestions."""
 STEPS = {
+    "Chocolate banana shake": (
+        "Peel and slice a banana.", "Blend with a cup of cold chocolate milk until smooth."),
+    "Nutella banana toast": (
+        "Toast a slice of bread.", "Spread with Nutella and top with sliced banana."),
     "Steamed rice": (
         "Rinse half a cup of rice until the water runs mostly clear.",
         "Use the water ratio on your rice package. Bring to a simmer, cover and cook on low until tender.",

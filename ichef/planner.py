@@ -44,9 +44,11 @@ MENU = (
     ("breakfast brunch snacks side", 8, "Butter toast", "bread|butter"),
     ("breakfast brunch lunch snacks dinner", 12, "Egg toast", "bread|eggs|butter"),
     ("breakfast brunch snacks", 15, "French toast", "bread|eggs|milk|butter"),
-    ("breakfast brunch snacks", 5, "Banana milkshake", "bananas|milk"),
-    ("breakfast brunch snacks", 5, "Apple and banana bowl", "apples|bananas"),
-    ("breakfast brunch snacks", 10, "Butter-sauteed apples", "apples|butter"),
+    ("dessert snacks", 5, "Chocolate banana shake", "chocolate milk|bananas"),
+    ("dessert snacks", 5, "Nutella banana toast", "bread|bananas|nutella"),
+    ("breakfast brunch snacks dessert", 5, "Banana milkshake", "bananas|milk"),
+    ("breakfast brunch snacks dessert", 5, "Apple and banana bowl", "apples|bananas"),
+    ("breakfast brunch snacks dessert", 10, "Butter-sauteed apples", "apples|butter"),
     ("breakfast brunch lunch snacks dinner", 15, "Besan chilla", "besan|onions|oil|turmeric"),
     ("breakfast brunch lunch dinner", 15, "Egg bhurji", "eggs|onions|oil|turmeric|cumin powder"),
     ("breakfast brunch lunch", 18, "Carrot upma", "roasted upma flour|carrots|onions|oil"),
@@ -89,6 +91,9 @@ def request_for(turns):
         if len(turns) >= 3 and re.search(r"\b(it|this|that)\b", prompt):
             prompt = turns[-3].content.lower() + " " + prompt
         return "side", prompt
+    if (re.search(r"\b(?:desserts?|something sweet|sweet treats?)\b", prompt)
+            and not re.match(r"i (had|ate|made|cooked|bought)\b", prompt)):
+        return "dessert", prompt
     match = MEAL.search(prompt)
     if not match or re.match(r"i (had|ate|made|cooked|bought)\b", prompt):
         return None
@@ -115,6 +120,13 @@ def low(item):
             or bool(item.get("capacity") and item["amount"] <= item["capacity"] * .2))
 
 
+def usable(item, day):
+    note = (item.get("description") or "").casefold()
+    return (item["available"] and "reserved" not in note and "unconfirmed" not in note
+            and (not item.get("best_by") or date.fromisoformat(item["best_by"]) >= day)
+            and (item.get("amount") is None or item["amount"] > 0))
+
+
 def candidates(ctx, slot, prompt, later=None):
     stock = {}
     priority = set()
@@ -127,8 +139,7 @@ def candidates(ctx, slot, prompt, later=None):
     exclusions = re.findall(r"\b(?:no|without|avoid|skip)\s+([\w-]+)", prompt)
     for s in ctx["stock"]:
         name = s["name"].casefold()
-        note = (s.get("description") or "").casefold()
-        if not s["available"] or "reserved" in note or "unconfirmed" in note:
+        if not usable(s, ctx["date"]):
             continue
         if any(re.search(r"\b" + re.escape(word.rstrip("s")) + r"s?\b", name) for word in exclusions):
             continue
@@ -136,8 +147,6 @@ def candidates(ctx, slot, prompt, later=None):
             limited.add(s["name"])
         if s.get("best_by"):
             days = (date.fromisoformat(s["best_by"]) - ctx["date"]).days
-            if days < 0:
-                continue
             if days <= 3:
                 priority.add(s["name"])
         if s.get("amount") is not None and s["unit"].lower() in ("pieces", "eggs") and s["amount"] < 1:
@@ -164,11 +173,11 @@ def candidates(ctx, slot, prompt, later=None):
         options.setdefault(dish.casefold(), Option(dish, tuple(resolved), minutes, source, step, wait))
 
     for s in stock.values():
-        if slot != "side" and s["kind"] in ("leftover", "takeout"):
+        if slot not in ("side", "dessert") and s["kind"] in ("leftover", "takeout"):
             add(s["name"], [s["name"]], None, s["kind"])
     for recipe in ctx["recipes"]:
-        if slot == "side" and not any(recipe["dish"].casefold() == name.casefold()
-                                       and "side" in slots.split() for slots, _, name, _ in MENU):
+        if slot in ("side", "dessert") and not any(recipe["dish"].casefold() == name.casefold()
+                                       and slot in slots.split() for slots, _, name, _ in MENU):
             continue
         step = recipe.get("advance_step") or ""
         if not step and re.search(r"\b(soak|thaw|defrost|marinate|rest|ferment)\w*", recipe.get("method", ""), re.I):
