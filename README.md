@@ -22,8 +22,38 @@ recent meals, leftovers and groceries that need using soon.
 
 ## Project status
 
-Phase 6 combines text and voice in a web kitchen on Windows. Phase 7
-will add iPhone access. Phase 8 covers daily planning and notifications.
+Phase 7 adds private iPhone access to the Windows kitchen. Phase 8 covers
+daily planning and notifications.
+
+## Private iPhone access
+
+Keep the PC awake, signed in and online with Ollama running. Both devices
+use the same local kitchen. There is no offline copy on the phone.
+
+1. Install [Tailscale](https://tailscale.com/download) on Windows and iPhone.
+   Connect both with the same personal account.
+2. From the project directory in PowerShell, stop any manual iChef server.
+   Run `./startup.ps1` once, then `Start-ScheduledTask -TaskName 'iChef - Kitchen'`.
+   This starts iChef in the background at each Windows sign-in. For a
+   manual start instead, run `./.venv/Scripts/python.exe -m ichef.server`.
+3. Run `./mobile.ps1`. Follow any [Serve](https://tailscale.com/docs/features/tailscale-serve)
+   HTTPS approval prompt. The certificate hostname can appear in public
+   certificate logs. The app stays private. Use the URL printed by the script.
+4. In Safari on iPhone, open that HTTPS link. Use Share, Add to Home Screen,
+   Open as Web App and Add. Allow microphone access when prompted. Keep
+   the app in the foreground for hands-free mode. Test with Wi-Fi off.
+
+Only proxy the guarded loopback port 8016 using Tailscale Serve. Never
+publish the desktop port 8015 or use Funnel. Serve supplies the identity
+header. The mobile listener checks it against the account in the ignored
+`data/tailscale.json` and only routes the chat, kitchen and voice paths.
+All personal devices signed into that account can use chat, including
+pantry updates. Keep the Windows account and local machine trusted.
+
+To stop the private HTTPS mapping created here, run
+`tailscale serve --https=443 off`. To stop the scheduled kitchen and disable
+future launches, run `Stop-ScheduledTask -TaskName 'iChef - Kitchen'` and
+`Disable-ScheduledTask -TaskName 'iChef - Kitchen'`.
 
 ## Web kitchen
 
