@@ -58,7 +58,11 @@ input:checked[type=checkbox]:before{transform:translateX(14px)}
 #chat{flex:1;display:flex;flex-direction:column;min-height:0;overflow:auto;padding:0 25px 20px}
 #welcome{text-align:center;margin:auto 0 30px;padding-top:15px}
 #orb,#mic{position:relative;isolation:isolate;justify-content:center;border-radius:50%;aspect-ratio:1;transform:scale(var(--pulse,1));background:none}
-#orb{width:clamp(124px,21vh,192px);margin:0 auto 27px;box-shadow:0 12px 38px #405eff30,0 0 62px #7591ff33}
+#garden{width:min(100%,clamp(360px,55vh,510px));aspect-ratio:450/290;position:relative;isolation:isolate;display:grid;place-items:center;margin:0 auto 14px}
+#garden .paths,#garden .veg{position:absolute;pointer-events:none}
+#garden .paths{width:100%;height:100%;stroke:var(--muted);opacity:.24;stroke-width:1.3}
+#garden .veg{width:11.6%;height:auto;aspect-ratio:1;left:50%;top:50%;stroke:none;filter:drop-shadow(0 4px 4px #3c22342a)}
+#orb{width:33%;z-index:1;box-shadow:0 12px 38px #405eff30,0 0 62px #7591ff33}
 #orb:before{content:"";position:absolute;inset:-10px;background:var(--glass);border:1px solid var(--edge);z-index:-2;border-radius:50%;box-shadow:0 12px 40px #7169ed17}
 #orb canvas,#mic canvas{width:100%;height:100%;position:absolute;inset:0;z-index:-1}
 #orb svg,#mic svg{width:39%;height:39%;color:white;stroke-width:1.8;filter:drop-shadow(0 1px 6px #2404798c)}
@@ -131,7 +135,6 @@ header strong,label svg{display:none}#open{margin-right:auto}
 label{font-size:12px;gap:6px;padding:9px 8px}
 #chat{padding:0 15px 12px}
 #welcome{margin-bottom:22px}
-#orb{width:132px}
 #ideas{gap:7px;margin-top:15px}
 #ideas button{padding:8px 10px;font-size:13px}
 form{padding:16px}
