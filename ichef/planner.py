@@ -106,10 +106,16 @@ def request_for(turns):
     return slot, prompt
 
 
+MORE = re.compile(
+    r"\b(?:(?:what|anything|something|which) else|different|another|"
+    r"(?:more|other|new|alternative|better) (?:options?|suggestions?|ideas?|ones?|recipes?|dishes?|choices?|meals?)|"
+    r"try again|alternatives?|any ideas|any more|show me more|give me more|some more|"
+    r"what (?:other|more) (?:can|could)|something (?:quicker|faster|lighter|easier|simpler))\b"
+    r"|^(?:more|next|again|others|other|anything|else|more please|one more)[ .!?]*$", re.I)
+
+
 def previous_picks(turns):
-    if len(turns) < 3 or not re.search(
-            r"\b(something else|different|other options|another|more ideas|try again)\b",
-            turns[-1].content, re.I):
+    if len(turns) < 3 or not MORE.search(turns[-1].content):
         return []
     return re.findall(r"^(?:Top pick|Alternative [12]) - (.*?) \(",
                       turns[-2].content, re.M)
@@ -209,11 +215,15 @@ def plan(ctx, slot, prompt, rank, skip=(), cards=None):
     from ichef.methods import recipe_card
 
     later = []
-    options = [o for o in candidates(ctx, slot, prompt, later) if o.dish not in skip]
+    available = candidates(ctx, slot, prompt, later)
+    options = [o for o in available if o.dish not in skip]
+    exhausted = bool(available and not options)
+    if exhausted:
+        options = available
     later = [o for o in later if o.dish not in skip]
     def ahead_lines():
         if cards is not None:
-            cards.extend(recipe_card(o, ctx, timing(o)) for o in later[:2])
+            cards.extend(dict(recipe_card(o, ctx, timing(o)), label="Plan ahead") for o in later[:2])
         return [f"Plan ahead - {o.dish} - {timing(o)}" for o in later[:2]]
     if not options:
         return "\n".join(["I couldn't match a " + slot + " within your constraints.", *ahead_lines()])
@@ -247,6 +257,8 @@ def plan(ctx, slot, prompt, rank, skip=(), cards=None):
                 break
             system += "\nInvalid ranking. Return exactly " + str(count) + " different allowed IDs."
     lines = []
+    if exhausted:
+        lines.append("You've seen all the matches. Here are the options again.")
     if not picks and len(options) > 1:
         lines.append("Using pantry order because model ranking was unavailable.")
     chosen = picks or options[:count]
@@ -262,7 +274,7 @@ def plan(ctx, slot, prompt, rank, skip=(), cards=None):
             detail += ", check low stock"
         lines.append(f"{label} - {item.dish} ({detail}) - " + ", ".join(item.ingredients))
         if cards is not None:
-            cards.append(recipe_card(item, ctx, detail))
+            cards.append(dict(recipe_card(item, ctx, detail), label=label))
     if not later:
         later = [o for o in options if o.step and o not in chosen]
     lines.extend(ahead_lines())

@@ -130,6 +130,12 @@ with sync_playwright() as runtime:
         assert panel.locator("li").count() > 0
         trigger.click()
         assert trigger.get_attribute("aria-expanded") == "false"
+    for i in range(1, 6):
+        page.locator("#text").fill("Anything else?")
+        page.locator("#text").press("Enter")
+        followup = page.locator("article.assistant").nth(i).locator(".dish button").first
+        followup.click()
+        assert followup.get_attribute("aria-expanded") == "true"
     page.locator("#clear").click()
     def draft_response(route):
         messages = route.request.post_data_json["messages"]

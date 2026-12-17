@@ -52,6 +52,20 @@ class ChatTests(TestCase):
         self.post.assert_not_called()
         self.assertEqual(self.client.get("/kitchen").json()["history"], [])
 
+    def test_recipe_followups_outlive_chat_history(self):
+        self.client.request("POST", "/stock", json={"name":"Rice", "kind":"grocery"})
+        turns = []
+        for prompt in ("What goes well with curry?", "What else?", "Any more?", "More please",
+                       "Give me some other options", "Anything else?", "Anything else?", "Anything else?"):
+            turns.append({"role":"user","content":prompt})
+            reply = self.send(*turns[-9:]).json()
+            self.assertEqual(reply["recipes"][0]["label"], "Top pick")
+            self.assertEqual(reply["recipes"][0]["dish"], "Steamed rice")
+            if len(turns) > 1:
+                self.assertIn("seen all", reply["content"])
+            turns.append({k:reply[k] for k in ("role","content","meal_context")})
+        self.post.assert_not_called()
+
     def test_repeat_retry(self):
         with patch.object(app, "generate", side_effect=[{"answer":"Hi!"},{"answer":"Use rice."}]):
             answer = self.send(self.turn, {"role":"assistant","content":"Hi!"},
