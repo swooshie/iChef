@@ -30,7 +30,8 @@ will add iPhone access. Phase 8 covers daily planning and notifications.
 Use Kitchen chat to switch between voice and text in one conversation.
 The large microphone and the smaller one beside Send share the same
 controls. Their animation responds to local microphone and playback
-levels. The page follows your system appearance and reduced motion settings.
+levels. Choose Light, Dark or System under Appearance in the sidebar.
+The browser remembers your choice and respects system reduced motion settings.
 Enter sends a message and Shift+Enter starts a new line. Log a meal
 prefills a draft. New chat clears the conversation while keeping kitchen
 records. The sidebar lets you search pantry items, saved recipes and

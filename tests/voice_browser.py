@@ -34,7 +34,19 @@ with sync_playwright() as runtime:
     frame = orb.evaluate("c=>c.toDataURL()")
     page.wait_for_timeout(300)
     assert frame == orb.evaluate("c=>c.toDataURL()")
+    palette = "getComputedStyle(document.documentElement).colorScheme"
+    assert page.evaluate(palette) == "dark"
+    page.locator("#open").click()
+    page.locator('input[value="light"]').check()
+    page.reload()
+    assert page.evaluate(palette) == "light"
     page.emulate_media(reduced_motion="no-preference", color_scheme="light")
+    page.locator("#open").click()
+    page.locator('input[value="dark"]').check()
+    assert page.evaluate(palette) == "dark"
+    page.locator('input[value="system"]').check()
+    assert page.evaluate(palette) == "light"
+    page.locator("#shade").click(position={"x":350,"y":100})
     page.locator("#hands").check()
     page.wait_for_selector("#mic.recording")
     with page.expect_response("**/voice/listen"):
