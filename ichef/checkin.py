@@ -73,6 +73,14 @@ def estimate(dish, context, generate):
         if len(eggs) == 1 and stock[eggs[0]]["amount"] >= 2:
             return {eggs[0]: 2}
         return {}
+    # The model may estimate amounts, never select unrelated pantry items.
+    names = {name.casefold() for recipe in context["recipes"]
+             if recipe["dish"].casefold() == dish.casefold() for name in recipe["ingredients"]}
+    if re.fullmatch(r"(?:an? )?omele(?:t|tte)", dish, re.I):
+        names.update(("egg", "eggs"))
+    stock = {i: item for i, item in stock.items() if item["name"].casefold() in names}
+    if not stock:
+        return {}
     data = {i: [v["name"], v["unit"]] for i, v in stock.items()}
     system = ("Estimate ingredients consumed for one serving. Only use listed IDs. Values are "
               "[name, unit]. Use the stored unit. Do not guess bag or package fractions. "
@@ -108,13 +116,15 @@ def parse_usage(text, stock):
     if text.lower() == "none":
         return {}
     result = {}
-    for entry in text.split(","):
+    for entry in re.split(r",\s*|\s+and\s+", text, flags=re.I):
+        entry = re.sub(r"^\w+(?=\s)", lambda m: str(NUMBERS.get(m[0].lower(), m[0])), entry.strip())
         part = re.fullmatch(r"\s*(\d+(?:\.\d+)?)\s+(.+?)\s*", entry)
         if not part:
             raise ValueError
         name = part[2].casefold()
         matches = [i for i,s in stock.items() if s["available"] and s.get("amount") and
-                   name in (s["name"].casefold(), s["unit"].casefold() + " " + s["name"].casefold())]
+                   name in (s["name"].casefold(), s["name"].casefold().removesuffix("s"),
+                            s["unit"].casefold() + " " + s["name"].casefold())]
         if len(matches) != 1 or matches[0] in result:
             raise ValueError
         result[matches[0]] = float(part[1])
@@ -128,35 +138,49 @@ def preview(db, dish, uses, stock, now):
     code = secrets.token_hex(4)
     body = {"meal": meal.model_dump(mode="json"), "stock": {i: stock[i] for i in uses}}
     db.execute("INSERT INTO meal_drafts VALUES (?,?,?)", (code, json.dumps(body), now+1800))
-    lines = [f"Meal #{code} - {dish}. Proposed deductions (please check):"]
-    for use in meal.used:
-        i = use.stock_id
-        lines.append(f"{stock[i]['name']} - {use.amount:g} {use.unit}, leaving {result['balances'][i]:g}")
-    if not meal.used:
-        lines.append("No deductions. Only the dish will be logged.")
-    lines.append(f"Reply 'confirm meal {code}', 'cancel meal {code}', or 'change meal {code}: 2 eggs' "
-                 "to replace the entire list. Use tracked quantities only.")
-    return "\n".join(lines)
+    if meal.used:
+        lines = [f"Should I log {dish} and update your pantry?"]
+        for use in meal.used:
+            i = use.stock_id
+            label = stock[i]["name"]
+            unit = use.unit
+            if unit.lower() in ("pieces", "items", "eggs"):
+                unit = ""
+            elif use.amount == 1 and unit.lower() in ("sticks", "gallons", "bags", "packets"):
+                unit = unit[:-1]
+            amount = f"{use.amount:g} {unit}".strip()
+            lines.append(f"{label} - use {amount}, leaving {result['balances'][i]:g}")
+        lines.append("Say yes, cancel, or tell me the full list you used.")
+    else:
+        lines = [f"What did you use for {dish}, and how much?",
+                 "Tell me the amounts, say 'log only' to keep your pantry as is, or cancel."]
+    return {"content": "\n".join(lines), "draft_id": code}
 
 
 def handle(path, turns, context, generate):
     text = turns[-1].content.strip().rstrip(".!?")
+    log_only = text.lower() == "log only"
+    text = re.sub(r"[, ]+(?:so[, ]+)?(?:(?:can|could|would) you )?(?:please )?update "
+                  r"(?:the |my )?(?:pantry|inventory|stock)(?: please)?$", "", text, flags=re.I)
     start = re.fullmatch(r"i (?:just )?(?:made|cooked|prepared) (.{1,100}?)(?: using (.+))?", text, re.I)
     if len(turns) >= 3:
-        prior = re.match(r"Meal #([a-f0-9]{8}) - ", turns[-2].content)
+        prior = turns[-2].draft_id
         if prior:
-            if text.lower() in ("yes","confirm","cancel","no"):
-                action = "confirm" if text.lower() in ("yes","confirm") else "cancel"
-                text = f"{action} meal {prior[1]}"
-            elif re.match(r"(?:actually[, ]+)?(?:i used )?\d", text, re.I):
+            if text.lower() in ("yes","confirm","cancel","no","log only"):
+                action = "confirm" if text.lower() in ("yes","confirm","log only") else "cancel"
+                text = f"{action} meal {prior}"
+            elif re.match(r"(?:actually[, ]+)?(?:i used )?(?:\d|(?:"
+                          + "|".join(NUMBERS) + r")\b)", text, re.I):
                 correction = re.sub(r"^(?:actually[, ]+)?(?:i used )?", "", text, flags=re.I)
-                text = f"change meal {prior[1]}: {correction}"
+                text = f"change meal {prior}: {correction}"
     action = re.fullmatch(r"(confirm|cancel|change) meal #?([a-f0-9]{8})(?::\s*(.+))?", text, re.I)
     if not start and not action:
         return None
     stock = {s["stock_id"]: s for s in context["stock"]}
-    if start and not start[2]:
-        uses = estimate(start[1], context, generate)
+    if start:
+        dish = re.sub("^my ", "", start[1], flags=re.I)
+        if not start[2]:
+            uses = estimate(dish, context, generate)
     now = int(time.time())
     try:
         with k.kitchen(path) as db:
@@ -164,7 +188,7 @@ def handle(path, turns, context, generate):
             if start:
                 if start[2]:
                     uses = parse_usage(start[2], stock)
-                return preview(db, start[1], uses, stock, now)
+                return preview(db, dish, uses, stock, now)
             op, code, edits = action.groups()
             op, code = op.lower(), code.lower()
             if (op == "change") != bool(edits):
@@ -175,17 +199,27 @@ def handle(path, turns, context, generate):
             body = json.loads(row[0])
             meal = k.Meal.model_validate(body["meal"])
             if op == "change":
-                reply = preview(db, meal.dish, parse_usage(edits, stock), stock, now)
+                try:
+                    reply = preview(db, meal.dish, parse_usage(edits, stock), stock, now)
+                except ValueError:
+                    return {"content": "I couldn't match that. What item and amount did you use?",
+                            "draft_id": code}
             elif op == "cancel":
                 reply = "Cancelled. No pantry changes."
             else:
+                if log_only:
+                    meal.used = []
+                    body["stock"] = {}
+                elif not meal.used:
+                    return {"content": "What amounts did you use? Say 'log only' to skip the pantry update.",
+                            "draft_id": code}
                 for key, old in body["stock"].items():
                     current = db.execute("SELECT body FROM stock WHERE id=?", (int(key),)).fetchone()
                     if not current or dict(k.Stock.model_validate_json(current[0]).model_dump(
                             mode="json", exclude_none=True), stock_id=int(key)) != old:
                         return "Stock changed. Start a new preview before confirming."
                 k.log_meal(db, meal, True)
-                reply = f"Logged {meal.dish}. Applied {len(meal.used)} confirmed deductions."
+                reply = f"Logged {meal.dish}." + (" Pantry updated." if meal.used else " Pantry unchanged.")
             db.execute("DELETE FROM meal_drafts WHERE code=?", (code,))
             return reply
     except HTTPException as exc:

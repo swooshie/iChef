@@ -16,6 +16,11 @@ class VoiceTests(TestCase):
         reply = self.c.post("/voice/phrases", json={"text": "Allow 10 mins mins. Stir for 1 min."})
         self.assertEqual(reply.json(), ["Allow 10 minutes.", "Stir for 1 minute."])
 
+    def test_only_preview_question_is_spoken(self):
+        question = "Should I log toast and update your pantry?"
+        text = question + "\nBread - use 2, leaving 3\nSay yes or cancel."
+        self.assertEqual(self.c.post("/voice/phrases", json={"text":text}).json(), [question])
+
     def test_page(self):
         self.assertIn("Hands-free", self.c.get("/voice/").text)
         self.assertEqual(self.c.get("/voice/capture.js").status_code, 200)

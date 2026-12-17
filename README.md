@@ -11,8 +11,8 @@ recent meals, leftovers and groceries that need using soon.
    receipt name as a clue and ask which items belong to you.
 2. Plan meals for today or tomorrow using confirmed groceries. Keep
    quantities and freshness estimates editable.
-3. Tell iChef what you cooked. It estimates ingredients, reads them back
-   and waits for corrections before updating the pantry.
+3. Tell iChef what you cooked. It shows a preview and speaks the main question.
+   Check the amounts before confirming a pantry update.
 
 > You: I made paneer bhurji.
 >
@@ -129,7 +129,8 @@ be deducted. Plain egg dishes start at two eggs when available.
 - Send the conversation history and reply "I used 3 eggs" to replace the
   whole deduction list. Repeat any other ingredients you want to keep.
 - Reply "yes" to commit the displayed changes or "cancel" to discard them.
-  Without history, use the explicit command shown in the preview.
+  API clients should retain the assistant response including draft_id in history.
+  For unfamiliar dishes, give the amounts or say "log only" to leave stock unchanged.
 - A preview expires after 30 minutes. Confirming it twice cannot deduct
   twice. Changed stock requires a fresh preview.
 

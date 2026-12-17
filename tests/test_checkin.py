@@ -15,20 +15,41 @@ class CheckinTests(TestCase):
         self.enterContext(patch.object(app, "DB", Path(folder.name) / "test.db"))
         self.client = self.enterContext(TestClient(app.app))
         self.client.post("/stock", json=dict(name="Eggs", amount=6, unit="pieces", kind="grocery"))
+        self.drafts = {}
         self.model = self.enterContext(patch.object(app, "generate", return_value={"used": [
             dict(stock_id=1,amount=2), dict(stock_id=99, amount=3)]}))
 
     def say(self, prompt, previous=None):
         turns = []
         if previous:
-            turns = [dict(role="user", content="I made an omelette"), dict(role="assistant", content=previous)]
+            turns = [dict(role="user", content="I made an omelette"), dict(role="assistant", content=previous, draft_id=self.drafts[previous])]
         turns.append(dict(role="user", content=prompt))
         response = self.client.post("/chat", json=dict(messages=turns))
         response.raise_for_status()
-        return response.json()["content"]
+        reply = response.json()
+        if "draft_id" in reply:
+            self.drafts[reply["content"]] = reply["draft_id"]
+        return reply["content"]
 
     def state(self):
         return self.client.get("/kitchen").json()
+
+    def test_unknown_dish_asks_for_amounts(self):
+        before = self.state()
+        draft = self.say("I made my chicken, so can you update the pantry?")
+        self.assertEqual(draft.splitlines()[0], "What did you use for chicken, and how much?")
+        self.assertNotIn(self.drafts[draft], draft)
+        self.assertNotIn("Eggs", draft)
+        self.model.assert_not_called()
+        self.assertIn("What amounts", self.say("yes", draft))
+        self.assertEqual(before, self.state())
+        self.assertIn("leaving 5", self.say("I used one egg", draft))
+
+    def test_log_only(self):
+        draft = self.say("I made scrambled eggs")
+        self.assertIn("Pantry unchanged", self.say("log only", draft))
+        self.assertEqual(self.state()["stock"][0]["amount"], 6)
+        self.assertEqual(len(self.state()["history"]), 1)
 
     def test_edit_and_replay(self):
         before = self.state()
@@ -85,5 +106,5 @@ class CheckinTests(TestCase):
         self.assertIn("leaving 4", self.say("I made scrambled eggs"))
         self.model.assert_not_called()
         self.model.return_value = {"used": [{"stock_id": 1, "amount": 6}]}
-        self.assertIn("No deductions", self.say("I made an omelette"))
+        self.assertIn("What did you use", self.say("I made an omelette"))
         self.assertIn("Nothing saved", self.say("I made eggs using 7 eggs"))
