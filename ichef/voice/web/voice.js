@@ -301,9 +301,7 @@ function add(role, text, recipes=[]) {
 async function speak(text, gen) {
   if (!sound.checked || !ctx || ctx.state !== "running") return;
   say("Preparing reply...");
-  const spoken = text.replace(/Meal #[a-f0-9]{8} - /i, "Meal. ")
-    .replace(/Reply 'confirm meal [a-f0-9]{8}'[\s\S]*/i,"Say yes to confirm or cancel to discard.")
-    .slice(0,1900);
+  const spoken = text.slice(0,1900);
   const parts = await (await post("/voice/phrases", {text:spoken})).json();
   async function prepare(text) {
     try {
@@ -342,7 +340,7 @@ async function send(text, gen) {
   if (gen !== generation) return;
   $("typing")?.remove();
   add("assistant",reply.content,reply.recipes);
-  historyTurns = [...messages,{role:"assistant",content:reply.content.slice(0,2000)}];
+  historyTurns = [...messages,{role:"assistant",content:reply.content.slice(0,2000),draft_id:reply.draft_id}];
   if (!sound.checked) return;
   try {
     await speak(reply.content,gen);

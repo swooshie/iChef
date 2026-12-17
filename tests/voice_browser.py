@@ -116,6 +116,20 @@ with sync_playwright() as runtime:
         assert panel.locator("li").count() > 0
         trigger.click()
         assert trigger.get_attribute("aria-expanded") == "false"
+    page.locator("#clear").click()
+    def draft_response(route):
+        messages = route.request.post_data_json["messages"]
+        if len(messages) == 1:
+            route.fulfill(json={"content":"Should I log toast?", "draft_id":"1234abcd"})
+        else:
+            assert messages[-2]["draft_id"] == "1234abcd"
+            route.fulfill(json={"content":"Cancelled."})
+    page.route("**/chat", draft_response)
+    for request, reply in [("I made toast", "Should I log toast?"), ("cancel", "Cancelled.")]:
+        page.locator("#text").fill(request)
+        page.locator("#text").press("Enter")
+        page.wait_for_selector("text=" + reply)
+        assert "1234abcd" not in page.locator("#thread").inner_text()
     assert not errors, errors
     print("Passed hands-free wake, non-wake, track shutdown, tap mode and reset.")
     browser.close()

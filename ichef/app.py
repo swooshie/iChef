@@ -30,6 +30,7 @@ SYSTEM = (
 
 
 class Turn(BaseModel):
+    draft_id: str | None = Field(default=None, pattern=r"^[a-f0-9]{8}$")
     role: Literal["user", "assistant"]
     content: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
 
@@ -161,6 +162,8 @@ def chat(conversation: Conversation):
     def estimate(system, dish, schema):
         return generate(system, [Turn(role="user", content=dish)], schema)
     response = None if pairing else checkin.handle(DB, turns, context, estimate)
+    if isinstance(response, dict):
+        return {"role": "assistant", **response}
     if response:
         return {"role": "assistant", "content": response}
     request = planner.request_for(turns)
@@ -227,7 +230,7 @@ def generate(system, turns, schema):
         "stream": False,
         "think": False,
         "format": schema,
-        "messages": [{"role": "system", "content": system}] + [t.model_dump() for t in turns],
+        "messages": [{"role": "system", "content": system}] + [t.model_dump(exclude={"draft_id"}) for t in turns],
         "options": {"num_predict": 512, "temperature": 0.3},
     }
     try:
