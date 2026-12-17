@@ -152,6 +152,7 @@ aside.open{visibility:visible;transform:none}
 header{gap:12px}
 }
 @media(max-width:590px){
+textarea,#filter{font-size:16px}
 header{padding:12px;min-height:60px;gap:11px}
 header strong,label svg{display:none}#open{margin-right:auto}
 label{font-size:13px;gap:5px}
