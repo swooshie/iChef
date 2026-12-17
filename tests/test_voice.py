@@ -21,6 +21,12 @@ class VoiceTests(TestCase):
         text = question + "\nBread - use 2, leaving 3\nSay yes or cancel."
         self.assertEqual(self.c.post("/voice/phrases", json={"text":text}).json(), [question])
 
+    def test_exhausted_suggestions(self):
+        reply = api.spoken("You've seen all the matches. Here are the options again.\n"
+                           "Top pick - Toast (about 5 min) - Bread")
+        self.assertIn("seen all", reply)
+        self.assertNotIn("Toast", reply)
+
     def test_page(self):
         self.assertIn("Hands-free", self.c.get("/voice/").text)
         self.assertEqual(self.c.get("/voice/capture.js").status_code, 200)

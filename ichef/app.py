@@ -29,7 +29,14 @@ SYSTEM = (
 )
 
 
+class MealContext(BaseModel):
+    slot: Literal["breakfast", "brunch", "lunch", "dinner", "snacks", "dessert", "side"]
+    prompt: str = Field(max_length=4000)
+    shown: list[Annotated[str, StringConstraints(max_length=100)]] = Field(max_length=100)
+
+
 class Turn(BaseModel):
+    meal_context: MealContext | None = None
     draft_id: str | None = Field(default=None, pattern=r"^[a-f0-9]{8}$")
     role: Literal["user", "assistant"]
     content: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
@@ -145,7 +152,9 @@ def chat(conversation: Conversation):
         return {"role": "assistant", "content": result}
     now = datetime.now()
     pairing = planner.SIDE.search(prompt)
-    question = None if pairing else k.meal_question(prompt, now.hour)
+    prior = turns[-2].meal_context if len(turns) >= 3 else None
+    more = prior if prior and planner.MORE.search(prompt) else None
+    question = None if pairing or more else k.meal_question(prompt, now.hour)
     if question:
         warnings = kitchen(now.date())["warnings"]
         if warnings:
@@ -167,12 +176,17 @@ def chat(conversation: Conversation):
     if response:
         return {"role": "assistant", "content": response}
     request = planner.request_for(turns)
-    skipped = []
+    if more and (not request or request[0] == more.slot):
+        request = (more.slot, more.prompt)
+        skipped = more.shown
+    else:
+        skipped = []
     history = turns
     while not request and (previous := planner.previous_picks(history)):
         skipped.extend(previous)
         history = history[:-2]
         request = planner.request_for(history)
+    original = request[1] if request else ""
     if request and skipped:
         request = (request[0], request[1] + " " + prompt.lower())
     if request:
@@ -180,7 +194,12 @@ def chat(conversation: Conversation):
             return generate(instructions, [Turn(role="user", content="Rank the meal choices.")], schema)
         cards = []
         answer = planner.plan(context, *request, rank, skipped, cards)
-        return {"role": "assistant", "content": clean(answer), "recipes": cards}
+        shown = [card["dish"] for card in cards if card["label"] != "Plan ahead"]
+        if any(name in skipped for name in shown):
+            skipped = []
+        return {"role": "assistant", "content": clean(answer), "recipes": cards,
+                "meal_context": MealContext(slot=request[0], prompt=original[:4000],
+                                            shown=(skipped + shown)[-100:])}
     # Package sizes are useful for inventory questions but can confuse recipe portions.
     fields = {"name", "best_by"}
     if re.search(r"\b(how many|how much|left|stock|pantry|inventory|remaining|expire\w*)\b", prompt, re.I):
@@ -230,7 +249,7 @@ def generate(system, turns, schema):
         "stream": False,
         "think": False,
         "format": schema,
-        "messages": [{"role": "system", "content": system}] + [t.model_dump(exclude={"draft_id"}) for t in turns],
+        "messages": [{"role": "system", "content": system}] + [t.model_dump(exclude={"draft_id", "meal_context"}) for t in turns],
         "options": {"num_predict": 512, "temperature": 0.3},
     }
     try:

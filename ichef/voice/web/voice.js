@@ -282,19 +282,24 @@ function add(role, text, recipes=[]) {
   who.textContent = role === "user" ? "You" : "iChef";
   card.append(who);
   if (role==="assistant" && recipes.length) {
-    let index = 0;
-    for (const line of text.split("\n")) {
-      const match = /^(Top pick|Alternative [12]|Plan ahead) - (.+)$/.exec(line);
+    function note(line) {
       const block = document.createElement("div");
-      if (match && recipes[index]) {
-        block.className = match[1]==="Top pick" ? "dish first" : "dish";
-        recipeBlock(block,match[1],recipes[index++]);
-      } else {
-        block.className = "footnote";
-        block.textContent = line;
-      }
+      block.className = "footnote";
+      block.textContent = line;
       card.append(block);
     }
+    const lines = text.split("\n");
+    const isRecipe = line => /^(Top pick|Alternative [12]|Plan ahead) - /.test(line);
+    const first = lines.findIndex(isRecipe);
+    if (first >= 0) lines.slice(0,first).forEach(note);
+    recipes.forEach((recipe,index) => {
+      const block = document.createElement("div");
+      const label = recipe.label || (index ? "Alternative " + index : "Top pick");
+      block.className = label==="Top pick" ? "dish first" : "dish";
+      recipeBlock(block,label,recipe);
+      card.append(block);
+    });
+    if (first >= 0) lines.slice(first).filter(line => !isRecipe(line)).forEach(note);
   } else card.append(document.createTextNode(text));
   enterChat(card);
   card.scrollIntoView({block:card.offsetHeight > $("thread").clientHeight ? "start" : "nearest"});
@@ -342,7 +347,8 @@ async function send(text, gen) {
   if (gen !== generation) return;
   $("typing")?.remove();
   add("assistant",reply.content,reply.recipes);
-  historyTurns = [...messages,{role:"assistant",content:reply.content.slice(0,2000),draft_id:reply.draft_id}];
+  historyTurns = [...messages,{role:"assistant",content:reply.content.slice(0,2000),draft_id:reply.draft_id,
+    meal_context:reply.meal_context}];
   if (!sound.checked) return;
   try {
     await speak(reply.content,gen);

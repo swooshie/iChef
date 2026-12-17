@@ -15,6 +15,8 @@ def phrases(text):
 def spoken(text):
     text = re.sub(r"\b(\d+)\s*(min|hr|sec)s?\b(?:\s+\2s?\b)*", duration, text, flags=re.I)
     lines = text.strip().splitlines()
+    if lines[0].startswith("You've seen all the matches."):
+        return "You've seen all the matches. Want to try a different meal?"
     first = next((s for s in lines if s.startswith("Top pick - ")), None)
     if first is None:
         if text.startswith("I couldn't match") and "\nPlan ahead - " in text:
