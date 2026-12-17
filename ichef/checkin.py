@@ -8,6 +8,51 @@ from fastapi import HTTPException
 
 from ichef import kitchen as k
 
+NUMBERS = dict(zip("one two three four five six seven eight nine ten eleven twelve".split(), range(1, 13)))
+NUMBERS.update(a=1, an=1)
+CONSUMED = re.compile(
+    r"i (?:just )?(?:had|ate|finished eating) (.+?)[,.!? ]+"
+    r"(?:(?:can|could|would) you )?(?:please )?update (?:the |my )?(?:pantry|inventory|stock)"
+    r"(?: please)?[.?!]*", re.I)
+
+
+def consume(path, prompt, request_id=None):
+    """Apply only an explicit pantry update with an exact, counted item."""
+    match = CONSUMED.fullmatch(prompt)
+    if not match:
+        return None
+    prefix, _, name = match[1].lower().partition(" ")
+    count = int(prefix) if re.fullmatch(r"[1-9]\d{0,4}", prefix) else NUMBERS.get(prefix)
+    if not count or not name:
+        return "Nothing changed. Tell me the count and item, like 'I ate two apples, update my pantry'."
+    with k.kitchen(path) as db:
+        if request_id:
+            db.execute("CREATE TABLE IF NOT EXISTS snack_requests (id TEXT PRIMARY KEY, reply TEXT)")
+            prior = db.execute("SELECT reply FROM snack_requests WHERE id=?", (str(request_id),)).fetchone()
+            if prior:
+                return prior[0]
+        matches = []
+        for key, raw in db.execute("SELECT id,body FROM stock"):
+            item = k.Stock.model_validate_json(raw)
+            label = item.name.casefold()
+            if item.available and (label in (name, name+"s") or name == label+"s"):
+                matches.append((key,item))
+        if len(matches) != 1:
+            return "I couldn't identify a single available pantry entry. Check the item name. Nothing changed."
+        key, item = matches[0]
+        if not item.amount or item.unit.lower() not in ("piece","pieces","eggs","items","item","slices","sticks","apples"):
+            return f"I don't have a usable piece count for {item.name}. Nothing changed."
+        if count > item.amount:
+            return f"I only have {item.amount:g} {item.unit} listed for {item.name}. Nothing changed."
+        meal = k.Meal(dish=match[1][:100], source="snack",
+                      used=[k.Use(stock_id=key, amount=count, unit=item.unit)])
+        k.log_meal(db, meal, True)
+        saved = k.Stock.model_validate_json(db.execute("SELECT body FROM stock WHERE id=?", (key,)).fetchone()[0])
+        reply = f"Updated {saved.name.lower()} in your pantry. You have {saved.amount or 0:g} left."
+        if request_id:
+            db.execute("INSERT INTO snack_requests VALUES (?,?)", (str(request_id),reply))
+    return reply
+
 SCHEMA = {
     "type": "object",
     "properties": {"used": {"type": "array", "maxItems": 10, "items": {

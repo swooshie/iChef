@@ -74,6 +74,8 @@
   $("shade").onclick=()=>menu(false);
   document.addEventListener("keydown",e=>{if(e.key==="Escape")menu(false);});
   window.addEventListener("resize",()=>{if(innerWidth>850)menu(false);});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)load();});
+  window.addEventListener("focus",load);
   new MutationObserver(()=>{if(view==="chat" && $("thread").lastChild?.className==="assistant")load();})
     .observe($("thread"),{childList:true});
   load();

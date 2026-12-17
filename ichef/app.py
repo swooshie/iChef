@@ -4,6 +4,7 @@ import sqlite3
 import json
 import re
 from typing import Annotated, Literal
+from uuid import UUID
 
 import httpx
 from fastapi import FastAPI, HTTPException
@@ -35,6 +36,7 @@ class Turn(BaseModel):
 
 class Conversation(BaseModel):
     messages: list[Turn] = Field(min_length=1, max_length=9)
+    request_id: UUID | None = None
 
 
 def model_name():
@@ -129,6 +131,9 @@ def chat(conversation: Conversation):
     ):
         raise HTTPException(422, "Alternate user and assistant turns, starting and ending with user.")
     prompt = turns[-1].content.strip()
+    deduction = checkin.consume(DB, prompt, conversation.request_id)
+    if deduction:
+        return {"role": "assistant", "content": deduction}
     if re.fullmatch(r"(?:please[ ,]+)?check (?:my )?(?:gmails?|emails?|receipts)(?: now)?[.!?]*", prompt, re.I):
         statuses = check_gmail()
         result = "\n".join(f"{account}: {status}" for account, status in statuses.items())
@@ -138,7 +143,8 @@ def chat(conversation: Conversation):
     if result:
         return {"role": "assistant", "content": result}
     now = datetime.now()
-    question = k.meal_question(turns[-1].content, now.hour)
+    pairing = planner.SIDE.search(prompt)
+    question = None if pairing else k.meal_question(prompt, now.hour)
     if question:
         warnings = kitchen(now.date())["warnings"]
         if warnings:
@@ -154,7 +160,7 @@ def chat(conversation: Conversation):
         context = k.snapshot(db, day, for_chat=True)
     def estimate(system, dish, schema):
         return generate(system, [Turn(role="user", content=dish)], schema)
-    response = checkin.handle(DB, turns, context, estimate)
+    response = None if pairing else checkin.handle(DB, turns, context, estimate)
     if response:
         return {"role": "assistant", "content": response}
     request = planner.request_for(turns)
@@ -169,15 +175,33 @@ def chat(conversation: Conversation):
     if request:
         def rank(instructions, schema):
             return generate(instructions, [Turn(role="user", content="Rank the meal choices.")], schema)
-        return {"role": "assistant", "content": clean(planner.plan(context, *request, rank, skipped))}
-    system = SYSTEM + "\nKitchen data: " + json.dumps(context, default=str)
-    reply = generate(system, turns, {
+        cards = []
+        answer = planner.plan(context, *request, rank, skipped, cards)
+        return {"role": "assistant", "content": clean(answer), "recipes": cards}
+    system = (SYSTEM + " Answer the latest question directly. Skip introductions on follow-ups."
+              + "\nKitchen data: " + json.dumps(context, default=str))
+    schema = {
         "type": "object",
         "properties": {"answer": {"type": "string"}},
         "required": ["answer"],
-    }).get("answer")
+    }
+    reply = generate(system, turns, schema).get("answer")
+    if len(turns) > 1:
+        def repeated(value):
+            return isinstance(value, str) and clean(value).lower().split() == turns[-2].content.lower().split()
+        if repeated(reply):
+            retry = system + "\nUse the prior topic as context, but give a fresh answer. Prior user message: " + turns[-3].content
+            reply = generate(retry, turns[-1:], schema).get("answer")
+            if repeated(reply):
+                reply = "I missed that. Which dish or ingredient would you like help with?"
     if not isinstance(reply, str) or not clean(reply):
         raise HTTPException(502, "Ollama did not return a usable answer.")
+    mutation = r"\b(updated|deducted|subtracted|removed|added|logged|saved|recorded|adjusted|decreased|reduced)\b"
+    if (re.search(mutation, reply, re.I) and
+            (re.search(r"\b(pantry|inventory|stock|log|update|ate|had|save|record)\b", prompt, re.I)
+             or re.search(r"\b(pantry|inventory|stock|i've|i have|i just)\b", reply, re.I))):
+        reply = ("I haven't changed your pantry. For a counted snack, try "
+                 "'I ate one apple, update my pantry'. For a meal, say 'I made' followed by the dish.")
     return {"role": "assistant", "content": clean(reply)}
 
 

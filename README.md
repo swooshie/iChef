@@ -28,10 +28,9 @@ will add iPhone access. Phase 8 covers daily planning and notifications.
 ## Web kitchen
 
 Use Kitchen chat to switch between voice and text in one conversation.
-The large microphone and the smaller one beside Send share the same
-controls. Their animation responds to local microphone and playback
-levels. Six illustrated vegetables orbit the welcome microphone and
-stay still with reduced motion. Choose Light, Dark or System under Appearance in the sidebar.
+Tap the steaming bowl or the microphone beside Send to talk. The page
+shows when speech is being transcribed, when iChef is thinking and when
+audio is being prepared. Choose Light, Dark or System under Appearance in the sidebar.
 The browser remembers your choice and respects system reduced motion settings.
 Enter sends a message and Shift+Enter starts a new line. Log a meal
 prefills a draft. New chat clears the conversation while keeping kitchen
@@ -77,6 +76,12 @@ Edge with the server running on port 8015. Run it with
 
 ## Meal suggestions
 
+Ask "What goes with chicken curry?" for pantry-matched sides. Pairing
+questions skip meal logging. Select a suggestion to expand ingredients
+and instructions in place. Starter quantities are estimates. Saved recipes
+use your recorded method. See [FoodSafety.gov](https://www.foodsafety.gov/food-safety-charts/safe-minimum-internal-temperatures)
+for cooking temperatures.
+
 Ask "What should I cook?" and choose a meal, or try "Suggest dinner
 tomorrow without eggs" or "Breakfast in 15 minutes". Send the conversation
 history with "Something else" to skip the previous picks.
@@ -107,6 +112,12 @@ Saved recipes accept optional fields such as `"advance_step": "Soak beans"`,
 ordinary preparation. Missing advance durations stay unknown.
 
 ## Cooking check-ins
+
+For a single item tracked by count, say "I ate one apple, update my pantry".
+An explicit request applies that exact deduction immediately and returns
+the saved balance. Unclear quantities, duplicate batches and insufficient
+stock leave the pantry unchanged. The web client sends a per-message
+request ID to avoid applying the same request twice on retry.
 
 Send "I made scrambled eggs" to preview a one-serving estimate. To supply
 the quantities yourself, try "I made scrambled eggs using 3 eggs".

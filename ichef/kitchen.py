@@ -72,7 +72,7 @@ class Use(Record):
 
 class Meal(Record):
     dish: Name
-    source: Literal["cooked", "takeout", "leftover"] = "cooked"
+    source: Literal["cooked", "takeout", "leftover", "snack"] = "cooked"
     used: list[Use] = Field(default_factory=list)
     remaining: Stock | None = None
     recipe: Recipe | None = None

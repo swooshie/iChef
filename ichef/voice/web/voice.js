@@ -1,7 +1,15 @@
 "use strict";
 const $ = id => document.getElementById(id);
 const mic = $("mic"), hands = $("hands"), sound = $("sound"), statusLine = $("status");
-const say = message => statusLine.textContent = message;
+const motionOff = matchMedia("(prefers-reduced-motion: reduce)");
+function say(message) {
+  if (statusLine.textContent !== message) statusLine.textContent = message;
+  const hint = $("listeningHint");
+  const working = /^(Transcribing|Thinking|Preparing)/.test(message);
+  hint.classList.toggle("working", working);
+  hint.firstElementChild.textContent = message.replace(/\.+$/, "");
+  statusLine.classList.toggle("working", working);
+}
 const wake = /^hey[,.! ]+chef\b[,.!?: ]*/i;
 let ctx, worklet, stream, input, player, busy = false, opening = false;
 let meter, inputLevel = 0;
@@ -47,6 +55,7 @@ function release() {
 
 function stopAll() {
   generation++;
+  $("typing")?.remove();
   pending.abort();
   pending = new AbortController();
   hands.checked = false;
@@ -126,7 +135,7 @@ function listen(samples) {
     if (armedUntil && Date.now() >= armedUntil) { armedUntil = 0; ready(); }
     return;
   }
-  if (chunks.length * seconds >= 29 || (hands.checked && speech && quiet >= .95)) finish();
+  if (chunks.length * seconds >= 29 || (hands.checked && speech && quiet >= .72)) finish();
 }
 
 function pcm(frames, rate) {
@@ -154,24 +163,103 @@ async function post(url, body, binary=false) {
   return r;
 }
 
-function add(role, text) {
+let recipeId = 0;
+function enterChat(card) {
+  if ($("welcome").hidden) {
+    $("thread").append(card);
+    return;
+  }
+  const form = document.querySelector("form");
+  const top = form.getBoundingClientRect().top;
+  const intro = $("welcome");
+  const bounds = intro.getBoundingClientRect();
+  $("ideas").hidden = true;
+  intro.hidden = true;
+  $("thread").append(card);
+  if (motionOff.matches) return;
+  const ghost = intro.cloneNode(true);
+  ghost.removeAttribute("id");
+  ghost.querySelectorAll("[id]").forEach(el=>el.removeAttribute("id"));
+  ghost.className = "departing";
+  ghost.hidden = false;
+  ghost.inert = true;
+  Object.assign(ghost.style,{top:bounds.top+"px",left:bounds.left+"px",width:bounds.width+"px"});
+  document.body.append(ghost);
+  ghost.animate([{opacity:1,transform:"none"},{opacity:0,transform:"translateY(-20px) scale(.96)"}],
+    {duration:310,easing:"ease-out",fill:"forwards"}).finished.then(()=>ghost.remove());
+  form.animate([{transform:"translateY("+(top-form.getBoundingClientRect().top)+"px)"},{transform:"none"}],
+    {duration:530,easing:"cubic-bezier(.2,.75,.26,1)"});
+  $("thread").animate([{opacity:0,transform:"translateY(15px)"},{opacity:1,transform:"none"}],
+    {duration:390,delay:130,fill:"backwards",easing:"ease-out"});
+}
+
+function thinking() {
+  const line = document.createElement("div");
+  line.id = "typing";
+  line.setAttribute("aria-hidden","true");
+  line.textContent = "iChef is thinking";
+  for(let i=0; i<3; i++) line.append(document.createElement("i"));
+  $("thread").append(line);
+  line.scrollIntoView({block:"nearest"});
+}
+function recipeBlock(block, label, recipe) {
+  const trigger = document.createElement("button");
+  const panel = document.createElement("div");
+  const inside = document.createElement("div");
+  function append(parent, tag, value) {
+    const el = document.createElement(tag);
+    el.textContent = value;
+    parent.append(el);
+    return el;
+  }
+  append(trigger,"small",label);
+  append(trigger,"b",recipe.dish);
+  append(trigger,"span",recipe.timing);
+  panel.id = "recipe-" + (++recipeId);
+  panel.className = "method";
+  panel.inert = true;
+  trigger.setAttribute("aria-controls",panel.id);
+  trigger.setAttribute("aria-expanded","false");
+  append(inside,"h3","Ingredients");
+  append(inside,"p",recipe.ingredients.join(", "));
+  append(inside,"h3",recipe.source==="saved recipe" ? "Your method" : "Directions");
+  const steps = append(inside,"ol","");
+  for (const step of recipe.steps) append(steps,"li",step);
+  if (recipe.notes) append(inside,"p",recipe.notes);
+  panel.append(inside);
+  block.append(trigger,panel);
+  trigger.onclick = () => {
+    const open = trigger.getAttribute("aria-expanded") !== "true";
+    trigger.setAttribute("aria-expanded",String(open));
+    panel.inert = !open;
+    if (open) {
+      const thread = $("thread");
+      const gap = block.getBoundingClientRect().top - thread.getBoundingClientRect().top;
+      const overflow = gap + trigger.offsetHeight + inside.scrollHeight - thread.clientHeight;
+      if (overflow > 0 || gap < 0) thread.scrollBy({top:gap-8});
+    }
+  };
+  panel.addEventListener("transitionend", e => {
+    if (e.propertyName==="grid-template-rows" && !panel.inert && document.activeElement===trigger) {
+      block.scrollIntoView({block:block.offsetHeight > $("thread").clientHeight ? "start" : "nearest"});
+    }
+  });
+}
+
+function add(role, text, recipes=[]) {
   const card = document.createElement("article");
   card.className = role;
   const who = document.createElement("strong");
   who.textContent = role === "user" ? "You" : "iChef";
   card.append(who);
-  if (role==="assistant" && /^Top pick - /m.test(text)) {
+  if (role==="assistant" && recipes.length) {
+    let index = 0;
     for (const line of text.split("\n")) {
       const match = /^(Top pick|Alternative [12]|Plan ahead) - (.+)$/.exec(line);
       const block = document.createElement("div");
-      if (match) {
+      if (match && recipes[index]) {
         block.className = match[1]==="Top pick" ? "dish first" : "dish";
-        const label = document.createElement("small"), title = document.createElement("b");
-        label.textContent = match[1];
-        const detail = match[2].indexOf(" (");
-        title.textContent = detail < 0 ? match[2] : match[2].slice(0,detail);
-        block.append(label,title);
-        if (detail >= 0) block.append(document.createTextNode(match[2].slice(detail)));
+        recipeBlock(block,match[1],recipes[index++]);
       } else {
         block.className = "footnote";
         block.textContent = line;
@@ -179,9 +267,7 @@ function add(role, text) {
       card.append(block);
     }
   } else card.append(document.createTextNode(text));
-  $("thread").append(card);
-  $("ideas").hidden = true;
-  $("welcome").hidden = true;
+  enterChat(card);
   card.scrollIntoView({block:card.offsetHeight > $("thread").clientHeight ? "start" : "nearest"});
 }
 
@@ -210,12 +296,23 @@ async function speak(text, gen) {
 async function send(text, gen) {
   add("user",text);
   say("Thinking...");
+  thinking();
   const messages = [...historyTurns.slice(-8), {role:"user",content:text}];
-  const reply = await (await post("/chat",{messages})).json();
+  const reply = await (await post("/chat",{messages,request_id:crypto.randomUUID()})).json();
   if (gen !== generation) return;
-  add("assistant",reply.content);
+  $("typing")?.remove();
+  add("assistant",reply.content,reply.recipes);
   historyTurns = [...messages,{role:"assistant",content:reply.content.slice(0,2000)}];
-  await speak(reply.content,gen);
+  if (!sound.checked) return;
+  try {
+    await speak(reply.content,gen);
+  } catch (error) {
+    if (gen !== generation) return;
+    player = null;
+    sound.checked = false;
+    $("thread").lastElementChild.append(document.createElement("small"));
+    $("thread").lastElementChild.lastElementChild.textContent = "Audio unavailable. You can continue in text.";
+  }
 }
 
 async function run(action) {
@@ -265,7 +362,7 @@ function typed(text) {
   armedUntil = 0;
   $("text").value = "";
   run(async gen => {
-    if (sound.checked) await audioContext().catch(() => {});
+    if (sound.checked) audioContext().catch(() => {});
     if (gen === generation) await send(text.trim(),gen);
   });
 }

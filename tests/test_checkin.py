@@ -63,6 +63,20 @@ class CheckinTests(TestCase):
         self.assertIn("already handled", self.say("yes", draft))
         self.assertEqual(before, self.state())
 
+    def test_counted_snack_is_persisted_once(self):
+        self.client.post("/stock",json=dict(name="Apples",kind="grocery",amount=3,unit="pieces"))
+        data = dict(request_id="034bf7b3-7ad3-4e68-9aa9-827ec761f514",messages=[
+            dict(role="user",content="I just had an apple, can you update the pantry?")])
+        for _ in range(2):
+            self.assertIn("2 left",self.client.post("/chat",json=data).json()["content"])
+        self.assertEqual(self.state()["stock"][-1]["amount"], 2)
+        self.assertEqual(len(self.state()["history"]),1)
+        self.assertIn("Nothing changed",self.say("I ate 4 apples, update my pantry"))
+        self.assertIn("Nothing changed",self.say("I ate two oranges, update my pantry"))
+        self.assertIn("0 left",self.say("I ate two apples, update my pantry"))
+        self.assertFalse(self.state()["stock"][-1]["available"])
+        self.model.assert_not_called()
+
     def test_unknown(self):
         self.assertIn("Nothing saved", self.say("I made soup using 2 pears"))
         self.assertFalse(self.state()["history"])

@@ -8,7 +8,7 @@
 <script src="theme.js"></script>
 <link rel="stylesheet" href="style.css">
 <script defer src="voice.js"></script>
-<script defer src="orb.js"></script>
+<script defer src="steam.js"></script>
 <script defer src="kitchen.js"></script>
 </head>
 <body>
@@ -57,24 +57,17 @@
   <section id="chat">
     <div id="thread" role="log" aria-live="polite"></div>
     <div id="welcome">
-      <div id="garden">
-        <svg class="paths" viewBox="-225 -145 450 290" aria-hidden="true">
-          <ellipse rx="190" ry="95" transform="rotate(23)"/>
-          <ellipse rx="190" ry="95" transform="rotate(-23)"/>
+      <button id="orb" aria-label="Talk to iChef" title="Talk to iChef">
+        <img src="bowl.svg" alt="">
+        <svg class="steam" viewBox="0 0 380 206" aria-hidden="true">
+          <path d="M146 50c15-16-13-17 0-36"/>
+          <path d="M183 31c11-10-12-17 1-29"/>
+          <path d="M222 51c14-15-14-19-1-37"/>
         </svg>
-        <svg class="veg" aria-hidden="true"><use href="produce.svg#tomato"/></svg>
-        <svg class="veg" aria-hidden="true"><use href="produce.svg#broccoli"/></svg>
-        <svg class="veg" aria-hidden="true"><use href="produce.svg#carrot"/></svg>
-        <svg class="veg" aria-hidden="true"><use href="produce.svg#mushroom"/></svg>
-        <svg class="veg" aria-hidden="true"><use href="produce.svg#chili"/></svg>
-        <svg class="veg" aria-hidden="true"><use href="produce.svg#onion"/></svg>
-        <button id="orb" aria-label="Talk to iChef" title="Talk to iChef">
-        <canvas width="420" height="420" aria-hidden="true"></canvas>
-        <svg><use href="#microphone"/></svg>
-        </button>
-      </div>
-      <h1>What's cooking?</h1>
-      <p>Tap to talk or type a message below.</p>
+      </button>
+      <h1>What's <em>cooking?</em></h1>
+      <p>Tap the bowl to talk, or type a message below.</p>
+      <div id="listeningHint" aria-hidden="true"><span></span><i></i><i></i><i></i></div>
     </div>
     <div id="composer">
       <form>
@@ -83,7 +76,7 @@
           <div id="bars" aria-hidden="true"></div>
           <span id="status" role="status">Tap the mic to start.</span>
           <button type="button" id="stop" hidden>Stop</button>
-          <button type="button" id="mic" aria-label="Start recording" title="Talk to iChef"><canvas width="112" height="112" aria-hidden="true"></canvas><svg><use href="#microphone"/></svg></button>
+          <button type="button" id="mic" aria-label="Start recording" title="Talk to iChef"><svg><use href="#microphone"/></svg></button>
           <button id="send" aria-label="Send message" title="Send"><svg><use href="#arrow"/></svg></button>
         </div>
       </form>

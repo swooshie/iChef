@@ -13,6 +13,11 @@ def stock(name, **changes):
 
 
 class PlannerTests(TestCase):
+    def test_menu_methods(self):
+        from ichef.methods import STEPS
+        from ichef.planner import MENU
+        self.assertEqual({dish for _,_,dish,_ in MENU}, set(STEPS))
+
     def setUp(self):
         self.ctx = dict(date=date(2026, 1, 1), stock=[stock("Bread"), stock("Eggs"),
                         stock("Butter"), stock("Milk")], recipes=[], history=[],
